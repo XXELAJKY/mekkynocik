@@ -33,6 +33,19 @@ enum NotchInfo: String, CaseIterable, Identifiable {
     }
 }
 
+/// Where the light shows. The notch always glows; the others add the top of the screen.
+enum LightArea: String, CaseIterable, Identifiable {
+    case notch, edge, bar
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .notch: return "Len notch"
+        case .edge: return "Horný okraj"
+        case .bar: return "Celá lišta"
+        }
+    }
+}
+
 @MainActor
 final class Settings: ObservableObject {
     private let defaults = UserDefaults.standard
@@ -60,6 +73,8 @@ final class Settings: ObservableObject {
     /// Hue 0...1 of the manual light; a negative value means warm white.
     @Published var lightHue: Double { didSet { defaults.set(lightHue, forKey: "lightHue") } }
 
+    @Published var lightArea: LightArea { didSet { defaults.set(lightArea.rawValue, forKey: "lightArea") } }
+
     @Published var notchInfo: NotchInfo { didSet { defaults.set(notchInfo.rawValue, forKey: "notchInfo") } }
 
     init() {
@@ -78,6 +93,7 @@ final class Settings: ObservableObject {
         dictationOn = defaults.bool(forKey: "dictationOn")
         lightOn = defaults.bool(forKey: "lightOn")
         lightHue = min(1, defaults.double(forKey: "lightHue"))
+        lightArea = LightArea(rawValue: defaults.string(forKey: "lightArea") ?? "") ?? .edge
         // Older versions had only an on/off switch; keep "off" if it was chosen.
         notchInfo = NotchInfo(rawValue: defaults.string(forKey: "notchInfo") ?? "")
             ?? (defaults.bool(forKey: "titleOn") ? .title : .off)

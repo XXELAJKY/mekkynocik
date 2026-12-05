@@ -29,6 +29,7 @@ final class PanelController {
     private let media: MediaStore
     private let state = PanelState()
     private let panel: NotchPanel
+    private let strip: LightStrip
     private var timer: Timer?
     private var cancellables: Set<AnyCancellable> = []
     private var pinnedUntil = Date.distantPast
@@ -50,7 +51,9 @@ final class PanelController {
         self.media = media
         panel = NotchPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
                            backing: .buffered, defer: false)
-        panel.level = .statusBar
+        // One step above the light strip, so the strip never covers the panel.
+        panel.level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 1)
+        strip = LightStrip(settings: settings, media: media, agents: agents, dictation: dictation)
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
         panel.isOpaque = false
         panel.backgroundColor = .clear
@@ -64,6 +67,9 @@ final class PanelController {
         panel.contentView = hosting
 
         settings.$theme.sink { [weak self] theme in self?.panel.appearance = theme.appearance }
+            .store(in: &cancellables)
+        settings.$lightArea.dropFirst().receive(on: RunLoop.main)
+            .sink { [weak self] _ in self?.layout() }
             .store(in: &cancellables)
         settings.$simulatedNotch.dropFirst().receive(on: RunLoop.main)
             .sink { [weak self] _ in self?.layout() }
@@ -134,6 +140,7 @@ final class PanelController {
             barHeight = 32
             top = frame.maxY - menuBar - 8
         }
+        strip.layout(screen: screen, menuBar: menuBar)
         state.barHeight = barHeight
         state.barWidth = barWidth
 

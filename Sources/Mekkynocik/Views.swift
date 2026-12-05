@@ -126,6 +126,12 @@ struct RootView: View {
             case .clipboard: ClipboardView(store: clipboard, settings: settings, screenshots: screenshots)
             case .settings: SettingsView(settings: settings, clipboard: clipboard, screenshots: screenshots, hasNotch: state.style == .notch)
             }
+
+            Button("Ukončiť appku") { NSApplication.shared.terminate(nil) }
+                .buttonStyle(.plain)
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, minHeight: 18)
         }
         .font(.system(size: 13))
         .controlSize(.small)
@@ -312,6 +318,7 @@ struct SettingsView: View {
                     appearance
                     LightCard(settings: settings)
                     features
+                    LoginCard()
                     actions
                 }
             }
@@ -404,7 +411,6 @@ struct SettingsView: View {
             } else {
                 Button("Vymazať históriu schránky") { confirmWipe = true }
                 Spacer()
-                Button("Ukončiť appku") { NSApplication.shared.terminate(nil) }
             }
         }
     }

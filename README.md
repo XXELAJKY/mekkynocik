@@ -12,7 +12,8 @@ Malý panel v notchi pre macOS (Apple Silicon). Na Macu bez notchu kreslí umel�
 ## Etapa 2
 - čo práve hrá (Music, Podcasts, video v Safari a Chrome), prehrať, pauza, predošlá, ďalšia
 - farebné podsvietenie notchu: modrá hudba, tyrkysová podcasty
-- voliteľný názov prehrávanej skladby v notchi (po stranách skutočného notchu alebo v umelom)
+- v notchi pri prehrávaní: ikonka a názov, len ikonka alebo nič
+- kliknutie na obal alebo názov otvorí appku, ktorá prehráva (v prehliadači neprepína kartu)
 
 Používa [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter)
 (BSD-3-Clause, © Jonas van den Berg a prispievatelia). Opiera sa o neverejné
@@ -27,6 +28,13 @@ rozhranie macOS, takže ho budúca aktualizácia systému môže znefunkčniť.
 - diktovanie po slovensky: podržať pravý ⌘, hovoriť, pustiť; počas nahrávania svieti notch na červeno
 - model Whisper (cca 630 MB) sa stiahne až po kliknutí, hlas sa neposiela po sieti
 - používa [WhisperKit](https://github.com/argmaxinc/argmax-oss-swift) (MIT)
+
+## Panel a osvetlenie
+- úzky panel (330 bodov), výška podľa záložky; naspodku každej záložky sa dá appka ukončiť
+- automatické farby podľa hudby a stavu agentov
+- ručné osvetlenie s deviatimi farbami a vlastným odtieňom, zapína sa v nastaveniach alebo z ikonky v hornej lište
+- kde svieti: len notch, horný okraj obrazovky alebo celá horná lišta
+- voliteľné spustenie po prihlásení do Macu
 
 ## Inštalácia
 1. V záložke **Actions** otvor posledný úspešný beh a stiahni `Mekkynocik`.

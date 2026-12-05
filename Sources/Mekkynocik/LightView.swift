@@ -47,6 +47,15 @@ struct LightCard: View {
                 }
             }
             CardRow(divider: true) {
+                Text("Kde svieti")
+                Spacer()
+                Picker("Kde svieti", selection: $settings.lightArea) {
+                    ForEach(LightArea.allCases) { Text($0.label).tag($0) }
+                }
+                .labelsHidden()
+                .fixedSize()
+            }
+            CardRow(divider: true) {
                 Text("Odtieň")
                 VStack(spacing: 2) {
                     Capsule()
