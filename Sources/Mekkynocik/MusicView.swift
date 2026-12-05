@@ -89,8 +89,11 @@ struct BarView: View {
     @ObservedObject var settings: Settings
     @ObservedObject var media: MediaStore
     @ObservedObject var agents: AgentStore
+    @ObservedObject var dictation: DictationStore
 
     private var glow: Color? {
+        // A red glow always shows that the microphone is on.
+        if dictation.phase == .recording { return .red }
         guard settings.glowOn else { return nil }
         if agents.summary != .idle { return agents.summary.color }
         guard let item = media.current, item.playing else { return nil }

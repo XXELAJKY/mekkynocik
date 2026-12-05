@@ -14,7 +14,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let media = MediaStore(settings: settings)
         self.media = media
         controller = PanelController(settings: settings, clipboard: clipboard, screenshots: screenshots, media: media,
-                                     agents: AgentStore(settings: settings))
+                                     agents: AgentStore(settings: settings),
+                                     dictation: DictationStore(settings: settings))
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.image = NSImage(systemSymbolName: "rectangle.topthird.inset.filled",

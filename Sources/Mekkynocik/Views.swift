@@ -6,6 +6,7 @@ enum Tab: String, CaseIterable, Identifiable {
     case screenshots = "Screenshoty"
     case music = "Hudba"
     case agents = "AI agenti"
+    case dictation = "Diktovanie"
     case clipboard = "Schránka"
     case settings = "Nastavenia"
     var id: String { rawValue }
@@ -35,6 +36,7 @@ struct RootView: View {
     let screenshots: ScreenshotStore
     let media: MediaStore
     let agents: AgentStore
+    let dictation: DictationStore
     @State private var tab = Tab.screenshots
 
     var body: some View {
@@ -42,7 +44,7 @@ struct RootView: View {
             if state.expanded {
                 expanded
             } else {
-                BarView(state: state, settings: settings, media: media, agents: agents)
+                BarView(state: state, settings: settings, media: media, agents: agents, dictation: dictation)
                     .padding(.top, state.style == .floating ? 20 : 0)
             }
         }
@@ -65,6 +67,7 @@ struct RootView: View {
                 case .screenshots: ScreenshotsView(store: screenshots, settings: settings, clipboard: clipboard)
                 case .music: MusicView(store: media, settings: settings)
                 case .agents: AgentsView(store: agents, settings: settings)
+                case .dictation: DictationView(store: dictation, settings: settings)
                 case .clipboard: ClipboardView(store: clipboard, settings: settings, screenshots: screenshots)
                 case .settings: SettingsView(settings: settings, clipboard: clipboard, screenshots: screenshots, hasNotch: state.style == .notch)
                 }
@@ -83,7 +86,7 @@ struct RootView: View {
 
         return VStack(spacing: 0) {
             if state.style != .floating {
-                BarView(state: state, settings: settings, media: media, agents: agents)
+                BarView(state: state, settings: settings, media: media, agents: agents, dictation: dictation)
             }
             canvas
         }
@@ -256,7 +259,8 @@ struct SettingsView: View {
     @State private var confirmWipe = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        ScrollView {
+        VStack(alignment: .leading, spacing: 12) {
             Picker("Vzhľad panela", selection: $settings.theme) {
                 ForEach(Theme.allCases) { Text($0.title).tag($0) }
             }
@@ -277,6 +281,7 @@ struct SettingsView: View {
             Toggle("História schránky", isOn: $settings.clipboardOn)
             Toggle("Hudba", isOn: $settings.musicOn)
             Toggle("AI agenti", isOn: $settings.agentsOn)
+            Toggle("Diktovanie", isOn: $settings.dictationOn)
             Toggle("Svetelné efekty", isOn: $settings.glowOn)
             // Confirmation is inline so that no separate dialog closes the panel.
             HStack {
@@ -292,5 +297,6 @@ struct SettingsView: View {
             }
         }
         .toggleStyle(.switch)
+        }
     }
 }

@@ -22,6 +22,11 @@ rozhranie macOS, takže ho budúca aktualizácia systému môže znefunkčniť.
 - potrebuje povolenie Prístupnosť; číta len názvy tlačidiel, nič neschvaľuje ani neodosiela
 - rozpoznávanie je skúšobné a závisí od názvov tlačidiel v daných appkách
 
+## Etapa 4
+- diktovanie po slovensky: podržať pravý ⌘, hovoriť, pustiť; počas nahrávania svieti notch na červeno
+- model Whisper (cca 630 MB) sa stiahne až po kliknutí, hlas sa neposiela po sieti
+- používa [WhisperKit](https://github.com/argmaxinc/argmax-oss-swift) (MIT)
+
 ## Inštalácia
 1. V záložke **Actions** otvor posledný úspešný beh a stiahni `Mekkynocik`.
 2. Rozbaľ a presuň `Mekkynocik.app` do Aplikácií.
@@ -29,7 +34,7 @@ rozhranie macOS, takže ho budúca aktualizácia systému môže znefunkčniť.
    Nastaveniach systému → Súkromie a bezpečnosť → **Aj tak otvoriť**.
 
 ## Súkromie
-Appka nič neposiela po sieti. História schránky je nešifrovaný súbor v
+Appka neposiela tvoje údaje po sieti (sieť používa len na stiahnutie modelu reči). História schránky je nešifrovaný súbor v
 `~/Library/Application Support/Mekkynocik/`. Obsah, ktorý iná appka označí ako
 súkromný (napr. správcovia hesiel), sa neukladá. Neoznačené heslo sa uložiť môže.
 

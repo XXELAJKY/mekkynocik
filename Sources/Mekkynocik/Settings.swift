@@ -37,10 +37,12 @@ final class Settings: ObservableObject {
 
     @Published var agentsOn: Bool { didSet { defaults.set(agentsOn, forKey: "agentsOn") } }
 
+    @Published var dictationOn: Bool { didSet { defaults.set(dictationOn, forKey: "dictationOn") } }
+
     init() {
         defaults.register(defaults: ["theme": Theme.light.rawValue, "opacity": 40.0, "simulatedNotch": true,
                                      "screenshotsOn": true, "clipboardOn": true,
-                                     "musicOn": true, "glowOn": true, "agentsOn": true])
+                                     "musicOn": true, "glowOn": true, "agentsOn": true, "dictationOn": true])
         theme = Theme(rawValue: defaults.string(forKey: "theme") ?? "") ?? .light
         opacity = min(100, max(10, defaults.double(forKey: "opacity")))
         simulatedNotch = defaults.bool(forKey: "simulatedNotch")
@@ -49,5 +51,6 @@ final class Settings: ObservableObject {
         musicOn = defaults.bool(forKey: "musicOn")
         glowOn = defaults.bool(forKey: "glowOn")
         agentsOn = defaults.bool(forKey: "agentsOn")
+        dictationOn = defaults.bool(forKey: "dictationOn")
     }
 }
