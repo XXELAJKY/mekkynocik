@@ -111,7 +111,7 @@ struct RootView: View {
         }
         .overlay(shape.strokeBorder(.primary.opacity(0.12)))
 
-        return VStack(spacing: 0) {
+        return VStack(spacing: PanelController.notchGap) {
             if state.style != .floating {
                 BarView(state: state, settings: settings, media: media, agents: agents, dictation: dictation)
             }

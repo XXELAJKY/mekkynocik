@@ -33,6 +33,8 @@ final class PanelController {
     /// Area that opens the panel; the collapsed window is larger to leave room for the glow.
     private var barRect = NSRect.zero
     private static let glowMargin: CGFloat = 20
+    /// Space between the notch and the opened canvas.
+    static let notchGap: CGFloat = 10
     private let expandedSize = NSSize(width: 660, height: 460)
 
     init(settings: Settings, clipboard: ClipboardStore, screenshots: ScreenshotStore, media: MediaStore,
@@ -114,7 +116,7 @@ final class PanelController {
         state.barWidth = barWidth
 
         // With a notch, the window keeps a transparent strip beside it and the canvas starts below.
-        let strip = state.style == .floating ? 0 : barHeight
+        let strip = state.style == .floating ? 0 : barHeight + Self.notchGap
         barRect = NSRect(x: frame.midX - barWidth / 2, y: top - barHeight, width: barWidth, height: barHeight)
         let margin = Self.glowMargin
         let target: NSRect
