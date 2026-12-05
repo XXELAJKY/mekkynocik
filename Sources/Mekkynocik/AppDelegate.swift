@@ -13,7 +13,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         clipboard.onImage = { [weak screenshots] data in screenshots?.addFromClipboard(data) }
         let media = MediaStore(settings: settings)
         self.media = media
-        controller = PanelController(settings: settings, clipboard: clipboard, screenshots: screenshots, media: media)
+        controller = PanelController(settings: settings, clipboard: clipboard, screenshots: screenshots, media: media,
+                                     agents: AgentStore(settings: settings))
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.image = NSImage(systemSymbolName: "rectangle.topthird.inset.filled",

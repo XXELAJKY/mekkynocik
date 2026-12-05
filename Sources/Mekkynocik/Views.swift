@@ -5,6 +5,7 @@ import SwiftUI
 enum Tab: String, CaseIterable, Identifiable {
     case screenshots = "Screenshoty"
     case music = "Hudba"
+    case agents = "AI agenti"
     case clipboard = "Schránka"
     case settings = "Nastavenia"
     var id: String { rawValue }
@@ -33,6 +34,7 @@ struct RootView: View {
     let clipboard: ClipboardStore
     let screenshots: ScreenshotStore
     let media: MediaStore
+    let agents: AgentStore
     @State private var tab = Tab.screenshots
 
     var body: some View {
@@ -40,7 +42,7 @@ struct RootView: View {
             if state.expanded {
                 expanded
             } else {
-                BarView(state: state, settings: settings, media: media)
+                BarView(state: state, settings: settings, media: media, agents: agents)
                     .padding(.top, state.style == .floating ? 20 : 0)
             }
         }
@@ -62,6 +64,7 @@ struct RootView: View {
                 switch tab {
                 case .screenshots: ScreenshotsView(store: screenshots, settings: settings, clipboard: clipboard)
                 case .music: MusicView(store: media, settings: settings)
+                case .agents: AgentsView(store: agents, settings: settings)
                 case .clipboard: ClipboardView(store: clipboard, settings: settings, screenshots: screenshots)
                 case .settings: SettingsView(settings: settings, clipboard: clipboard, screenshots: screenshots, hasNotch: state.style == .notch)
                 }
@@ -80,7 +83,7 @@ struct RootView: View {
 
         return VStack(spacing: 0) {
             if state.style != .floating {
-                BarView(state: state, settings: settings, media: media)
+                BarView(state: state, settings: settings, media: media, agents: agents)
             }
             canvas
         }
@@ -273,7 +276,8 @@ struct SettingsView: View {
             Toggle("Screenshoty", isOn: $settings.screenshotsOn)
             Toggle("História schránky", isOn: $settings.clipboardOn)
             Toggle("Hudba", isOn: $settings.musicOn)
-            Toggle("Svetelný efekt pri hraní", isOn: $settings.glowOn)
+            Toggle("AI agenti", isOn: $settings.agentsOn)
+            Toggle("Svetelné efekty", isOn: $settings.glowOn)
             // Confirmation is inline so that no separate dialog closes the panel.
             HStack {
                 if confirmWipe {

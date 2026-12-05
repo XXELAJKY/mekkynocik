@@ -83,14 +83,17 @@ struct MusicView: View {
     }
 }
 
-/// The notch (or pill) with a coloured glow while something is playing.
+/// The notch (or pill) with a coloured glow. Agent states take priority over music.
 struct BarView: View {
     @ObservedObject var state: PanelState
     @ObservedObject var settings: Settings
     @ObservedObject var media: MediaStore
+    @ObservedObject var agents: AgentStore
 
     private var glow: Color? {
-        guard settings.glowOn, let item = media.current, item.playing else { return nil }
+        guard settings.glowOn else { return nil }
+        if agents.summary != .idle { return agents.summary.color }
+        guard let item = media.current, item.playing else { return nil }
         return item.isSpeech ? .teal : .blue
     }
 

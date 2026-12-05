@@ -17,6 +17,11 @@ Používa [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter)
 (BSD-3-Clause, © Jonas van den Berg a prispievatelia). Opiera sa o neverejné
 rozhranie macOS, takže ho budúca aktualizácia systému môže znefunkčniť.
 
+## Etapa 3 (prvá verzia)
+- stav appiek Claude a Gemini: fialová pracuje, oranžová čaká na teba, zelená hotovo
+- potrebuje povolenie Prístupnosť; číta len názvy tlačidiel, nič neschvaľuje ani neodosiela
+- rozpoznávanie je skúšobné a závisí od názvov tlačidiel v daných appkách
+
 ## Inštalácia
 1. V záložke **Actions** otvor posledný úspešný beh a stiahni `Mekkynocik`.
 2. Rozbaľ a presuň `Mekkynocik.app` do Aplikácií.

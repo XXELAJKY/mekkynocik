@@ -35,7 +35,8 @@ final class PanelController {
     private static let glowMargin: CGFloat = 20
     private let expandedSize = NSSize(width: 660, height: 460)
 
-    init(settings: Settings, clipboard: ClipboardStore, screenshots: ScreenshotStore, media: MediaStore) {
+    init(settings: Settings, clipboard: ClipboardStore, screenshots: ScreenshotStore, media: MediaStore,
+         agents: AgentStore) {
         self.settings = settings
         panel = NotchPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
                            backing: .buffered, defer: false)
@@ -46,7 +47,7 @@ final class PanelController {
         panel.hasShadow = false
         panel.hidesOnDeactivate = false
 
-        let root = RootView(state: state, settings: settings, clipboard: clipboard, screenshots: screenshots, media: media)
+        let root = RootView(state: state, settings: settings, clipboard: clipboard, screenshots: screenshots, media: media, agents: agents)
         let hosting = NSHostingView(rootView: root)
         hosting.sizingOptions = []
         panel.contentView = hosting
