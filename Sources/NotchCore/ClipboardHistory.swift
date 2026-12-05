@@ -30,6 +30,13 @@ public struct ClipboardHistory: Codable, Equatable {
         !privateTypes.isDisjoint(with: types)
     }
 
+    /// A screenshot taken "to clipboard" carries only image data: no text, file or web address.
+    public static func isImageOnly(types: [String]) -> Bool {
+        let set = Set(types)
+        let other: Set<String> = ["public.utf8-plain-text", "public.file-url", "public.url", "public.html"]
+        return !set.isDisjoint(with: ["public.png", "public.tiff"]) && set.isDisjoint(with: other)
+    }
+
     public mutating func add(_ text: String, date: Date = Date()) {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               text.count <= Self.maxLength else { return }

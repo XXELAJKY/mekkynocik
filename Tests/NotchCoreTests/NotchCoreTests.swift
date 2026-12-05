@@ -37,6 +37,13 @@ final class NotchCoreTests: XCTestCase {
         XCTAssertFalse(ClipboardHistory.isPrivate(types: ["public.utf8-plain-text"]))
     }
 
+    func testImageOnlyPasteboard() {
+        XCTAssertTrue(ClipboardHistory.isImageOnly(types: ["public.png"]))
+        XCTAssertTrue(ClipboardHistory.isImageOnly(types: ["public.tiff", "public.png"]))
+        XCTAssertFalse(ClipboardHistory.isImageOnly(types: ["public.png", "public.html"]))
+        XCTAssertFalse(ClipboardHistory.isImageOnly(types: ["public.utf8-plain-text"]))
+    }
+
     func testScreenshotNames() {
         XCTAssertTrue(ScreenshotFilter.isScreenshot(fileName: "Snímka obrazovky 1.png", marked: false))
         XCTAssertTrue(ScreenshotFilter.isScreenshot(fileName: "Screenshot 1.png", marked: false))

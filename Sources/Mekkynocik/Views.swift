@@ -65,9 +65,9 @@ struct RootView: View {
 
             Group {
                 switch tab {
-                case .screenshots: ScreenshotsView(store: screenshots, settings: settings)
-                case .clipboard: ClipboardView(store: clipboard, settings: settings)
-                case .settings: SettingsView(settings: settings, clipboard: clipboard, hasNotch: state.style == .notch)
+                case .screenshots: ScreenshotsView(store: screenshots, settings: settings, clipboard: clipboard)
+                case .clipboard: ClipboardView(store: clipboard, settings: settings, screenshots: screenshots)
+                case .settings: SettingsView(settings: settings, clipboard: clipboard, screenshots: screenshots, hasNotch: state.style == .notch)
                 }
             }
             .padding([.horizontal, .bottom], 14)
@@ -106,18 +106,19 @@ struct Message: View {
 struct ScreenshotsView: View {
     @ObservedObject var store: ScreenshotStore
     @ObservedObject var settings: Settings
+    let clipboard: ClipboardStore
 
     var body: some View {
         if !settings.screenshotsOn {
             Message(text: "Screenshoty sú vypnuté v Nastaveniach.")
-        } else if store.folderError {
+        } else if store.folderError && store.shots.isEmpty {
             Message(text: "Priečinok so screenshotmi sa nedá čítať.\nPovoľ prístup v Nastaveniach systému → Súkromie a bezpečnosť → Súbory a priečinky.")
         } else if store.shots.isEmpty {
             VStack(spacing: 10) {
                 Text("Zatiaľ žiadne screenshoty.")
                 Text("Sledujem priečinok: \(store.folderName)")
                 Text("Obrázkov v priečinku: \(store.imageCount), z toho screenshotov: 0")
-                Text("Screenshot sa musí ukladať ako súbor (⌘⇧5 → Možnosti → Uložiť do).")
+                Text("Zobrazia sa snímky uložené do tohto priečinka aj snímky do schránky.")
                     .multilineTextAlignment(.center)
                 Button("Otvoriť priečinok") { store.openFolder() }
             }
@@ -134,6 +135,7 @@ struct ScreenshotsView: View {
                                 .frame(height: 96)
                             Text(shot.date, format: .dateTime.day().month().hour().minute())
                                 .font(.caption)
+                            Button("Kopírovať") { clipboard.copyImage(at: shot.url) }
                         }
                         .frame(maxWidth: .infinity)
                         .padding(8)
@@ -151,6 +153,7 @@ struct ScreenshotsView: View {
 struct ClipboardView: View {
     @ObservedObject var store: ClipboardStore
     @ObservedObject var settings: Settings
+    @ObservedObject var screenshots: ScreenshotStore
     @State private var query = ""
     @State private var copied: UUID?
 
@@ -161,6 +164,22 @@ struct ClipboardView: View {
             }
             TextField("Hľadať v schránke", text: $query)
                 .textFieldStyle(.roundedBorder)
+            let pictures = screenshots.shots.filter(\.fromClipboard)
+            if query.isEmpty && !pictures.isEmpty {
+                ScrollView(.horizontal) {
+                    HStack(spacing: 8) {
+                        ForEach(pictures) { shot in
+                            Button { store.copyImage(at: shot.url) } label: {
+                                Image(nsImage: shot.thumbnail).resizable().scaledToFit().frame(height: 60)
+                            }
+                            .buttonStyle(.plain)
+                            .onDrag { NSItemProvider(contentsOf: shot.url) ?? NSItemProvider() }
+                            .help("Kliknutím skopíruješ, potiahnutím vložíš")
+                            .accessibilityLabel("Obrázok zo schránky")
+                        }
+                    }
+                }
+            }
             let items = store.history.search(query)
             if items.isEmpty {
                 Message(text: query.isEmpty ? "Zatiaľ nič skopírované." : "Nič sa nenašlo.")
@@ -196,6 +215,7 @@ struct ClipboardView: View {
 struct SettingsView: View {
     @ObservedObject var settings: Settings
     let clipboard: ClipboardStore
+    let screenshots: ScreenshotStore
     let hasNotch: Bool
     @State private var confirmWipe = false
 
@@ -223,7 +243,7 @@ struct SettingsView: View {
             HStack {
                 if confirmWipe {
                     Text("Naozaj vymazať?")
-                    Button("Áno, vymazať", role: .destructive) { clipboard.clear(); confirmWipe = false }
+                    Button("Áno, vymazať", role: .destructive) { clipboard.clear(); screenshots.clearClipboardShots(); confirmWipe = false }
                     Button("Zrušiť") { confirmWipe = false }
                 } else {
                     Button("Vymazať históriu schránky") { confirmWipe = true }

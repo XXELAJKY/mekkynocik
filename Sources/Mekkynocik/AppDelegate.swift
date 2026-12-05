@@ -7,9 +7,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let settings = Settings()
-        controller = PanelController(settings: settings,
-                                     clipboard: ClipboardStore(settings: settings),
-                                     screenshots: ScreenshotStore(settings: settings))
+        let clipboard = ClipboardStore(settings: settings)
+        let screenshots = ScreenshotStore(settings: settings)
+        clipboard.onImage = { [weak screenshots] data in screenshots?.addFromClipboard(data) }
+        controller = PanelController(settings: settings, clipboard: clipboard, screenshots: screenshots)
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.image = NSImage(systemSymbolName: "rectangle.topthird.inset.filled",

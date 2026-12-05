@@ -9,6 +9,8 @@ final class ClipboardStore: ObservableObject {
     private let file: URL
     private var lastChange = NSPasteboard.general.changeCount
     private var timer: Timer?
+    /// Called with PNG data when an image-only item (a screenshot to clipboard) appears.
+    var onImage: ((Data) -> Void)?
 
     init(settings: Settings) {
         self.settings = settings
@@ -30,11 +32,29 @@ final class ClipboardStore: ObservableObject {
         let board = NSPasteboard.general
         guard board.changeCount != lastChange else { return }
         lastChange = board.changeCount
-        guard settings.clipboardOn else { return }
         let types = (board.types ?? []).map(\.rawValue)
-        guard !ClipboardHistory.isPrivate(types: types), let text = board.string(forType: .string) else { return }
+        guard !ClipboardHistory.isPrivate(types: types) else { return }
+        if ClipboardHistory.isImageOnly(types: types) {
+            if settings.screenshotsOn, let png = pngData(board) { onImage?(png) }
+            return
+        }
+        guard settings.clipboardOn, let text = board.string(forType: .string) else { return }
         history.add(text)
         save()
+    }
+
+    private func pngData(_ board: NSPasteboard) -> Data? {
+        if let png = board.data(forType: .png) { return png }
+        guard let tiff = board.data(forType: .tiff), let image = NSBitmapImageRep(data: tiff) else { return nil }
+        return image.representation(using: .png, properties: [:])
+    }
+
+    func copyImage(at url: URL) {
+        guard let image = NSImage(contentsOf: url) else { return }
+        let board = NSPasteboard.general
+        board.clearContents()
+        board.writeObjects([image])
+        lastChange = board.changeCount
     }
 
     func copy(_ item: ClipItem) {

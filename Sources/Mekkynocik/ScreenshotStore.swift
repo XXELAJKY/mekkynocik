@@ -7,6 +7,7 @@ struct Shot: Identifiable, Equatable {
     let date: Date
     let thumbnail: NSImage
     var id: URL { url }
+    var fromClipboard: Bool { url.lastPathComponent.hasPrefix("clip-") }
 }
 
 /// Shows the newest screenshots from the folder where macOS saves them.
@@ -37,25 +38,52 @@ final class ScreenshotStore: ObservableObject {
 
     func openFolder() { NSWorkspace.shared.open(folder) }
 
+    /// Screenshots taken to clipboard are kept here, private to this user.
+    private let clipFolder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("Mekkynocik/shots", isDirectory: true)
+    private static let clipLimit = 20
+
+    func addFromClipboard(_ png: Data) {
+        let manager = FileManager.default
+        try? manager.createDirectory(at: clipFolder, withIntermediateDirectories: true,
+                                     attributes: [.posixPermissions: 0o700])
+        let url = clipFolder.appendingPathComponent("clip-\(Int(Date().timeIntervalSince1970 * 1000)).png")
+        guard (try? png.write(to: url, options: .atomic)) != nil else { return }
+        try? manager.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+        // Names start with the time, so name order is age order.
+        for old in clipFiles().sorted(by: { $0.lastPathComponent > $1.lastPathComponent }).dropFirst(Self.clipLimit) {
+            try? manager.removeItem(at: old)
+        }
+        refresh()
+    }
+
+    func clearClipboardShots() {
+        for url in clipFiles() { try? FileManager.default.removeItem(at: url) }
+        refresh()
+    }
+
+    private func clipFiles() -> [URL] {
+        (try? FileManager.default.contentsOfDirectory(at: clipFolder, includingPropertiesForKeys: [.creationDateKey],
+                                                      options: [.skipsHiddenFiles])) ?? []
+    }
+
     func refresh() {
         guard settings.screenshotsOn else {
             if !shots.isEmpty { shots = [] }
             return
         }
         let keys: [URLResourceKey] = [.creationDateKey]
-        guard let files = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: keys,
-                                                                      options: [.skipsHiddenFiles]) else {
-            if !folderError { folderError = true }
-            return
-        }
-        if folderError { folderError = false }
+        let listed = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: keys,
+                                                                  options: [.skipsHiddenFiles])
+        if folderError != (listed == nil) { folderError = listed == nil }
+        let files = listed ?? []
         let images = files.filter { ["png", "jpg", "jpeg", "heic", "tiff"].contains($0.pathExtension.lowercased()) }.count
         if images != imageCount { imageCount = images }
-        let newest = files
-            .filter { ScreenshotFilter.isScreenshot(fileName: $0.lastPathComponent, marked: isMarked($0)) }
+        let saved = files.filter { ScreenshotFilter.isScreenshot(fileName: $0.lastPathComponent, marked: isMarked($0)) }
+        let newest = (saved + clipFiles())
             .map { ($0, (try? $0.resourceValues(forKeys: Set(keys)).creationDate) ?? .distantPast) }
             .sorted { $0.1 > $1.1 }
-            .prefix(9)
+            .prefix(12)
         guard newest.map(\.0) != shots.map(\.url) else { return }
         shots = newest.compactMap { url, date in
             if let old = shots.first(where: { $0.url == url }) { return old }

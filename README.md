@@ -3,7 +3,8 @@
 Malý panel v notchi pre macOS (Apple Silicon). Na Macu bez notchu kreslí umelý notch alebo plávajúci panel.
 
 ## Etapa 1
-- screenshoty: náhľady, potiahnutie do inej appky, dvojklik otvorí
+- screenshoty uložené do súboru aj do schránky: náhľady, kopírovanie, potiahnutie do inej appky, dvojklik otvorí
+  (obrázky zo schránky sa ukladajú v `~/Library/Application Support/Mekkynocik/shots/`, najviac 20)
 - história textovej schránky s vyhľadávaním
 - nastavenia: vzhľad, priesvitnosť, zapnutie a vypnutie funkcií
 
