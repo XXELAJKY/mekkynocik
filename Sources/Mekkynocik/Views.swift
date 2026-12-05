@@ -54,18 +54,13 @@ struct RootView: View {
 
     private var expanded: some View {
         let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
-        return VStack(spacing: 10) {
-            if state.style != .floating {
-                UnevenRoundedRectangle(bottomLeadingRadius: 12, bottomTrailingRadius: 12)
-                    .fill(.black)
-                    .frame(width: 200, height: state.barHeight)
-            }
+        let canvas = VStack(spacing: 10) {
             Picker("Záložka", selection: $tab) {
                 ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .padding(.top, state.style == .floating ? 14 : 0)
+            .padding(.top, 14)
             .padding(.horizontal, 14)
 
             Group {
@@ -86,6 +81,15 @@ struct RootView: View {
             .clipShape(shape)
         }
         .overlay(shape.strokeBorder(.primary.opacity(0.12)))
+
+        return VStack(spacing: 0) {
+            if state.style != .floating {
+                UnevenRoundedRectangle(bottomLeadingRadius: 12, bottomTrailingRadius: 12)
+                    .fill(.black)
+                    .frame(width: state.barWidth, height: state.barHeight)
+            }
+            canvas
+        }
     }
 }
 
@@ -109,7 +113,16 @@ struct ScreenshotsView: View {
         } else if store.folderError {
             Message(text: "Priečinok so screenshotmi sa nedá čítať.\nPovoľ prístup v Nastaveniach systému → Súkromie a bezpečnosť → Súbory a priečinky.")
         } else if store.shots.isEmpty {
-            Message(text: "Zatiaľ žiadne screenshoty.")
+            VStack(spacing: 10) {
+                Text("Zatiaľ žiadne screenshoty.")
+                Text("Sledujem priečinok: \(store.folderName)")
+                Text("Obrázkov v priečinku: \(store.imageCount), z toho screenshotov: 0")
+                Text("Screenshot sa musí ukladať ako súbor (⌘⇧5 → Možnosti → Uložiť do).")
+                    .multilineTextAlignment(.center)
+                Button("Otvoriť priečinok") { store.openFolder() }
+            }
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             ScrollView {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {

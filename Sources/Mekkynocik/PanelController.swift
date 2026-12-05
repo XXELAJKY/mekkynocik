@@ -16,6 +16,7 @@ final class PanelState: ObservableObject {
     @Published var expanded = false
     @Published var style: BarStyle = .notch
     @Published var barHeight: CGFloat = 32
+    @Published var barWidth: CGFloat = 200
 }
 
 @MainActor
@@ -103,9 +104,12 @@ final class PanelController {
             top = frame.maxY - menuBar - 8
         }
         state.barHeight = barHeight
+        state.barWidth = barWidth
 
+        // With a notch, the window keeps a transparent strip beside it and the canvas starts below.
+        let strip = state.style == .floating ? 0 : barHeight
         let size = state.expanded
-            ? NSSize(width: expandedSize.width, height: expandedSize.height)
+            ? NSSize(width: expandedSize.width, height: expandedSize.height + strip)
             : NSSize(width: barWidth, height: barHeight)
         panel.setFrame(NSRect(x: frame.midX - size.width / 2, y: top - size.height,
                               width: size.width, height: size.height), display: true)

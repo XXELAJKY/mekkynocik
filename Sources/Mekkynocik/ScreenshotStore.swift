@@ -14,6 +14,7 @@ struct Shot: Identifiable, Equatable {
 final class ScreenshotStore: ObservableObject {
     @Published private(set) var shots: [Shot] = []
     @Published private(set) var folderError = false
+    @Published private(set) var imageCount = 0
     private let settings: Settings
     private var timer: Timer?
 
@@ -32,6 +33,10 @@ final class ScreenshotStore: ObservableObject {
         return FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask)[0]
     }
 
+    var folderName: String { (folder.path as NSString).abbreviatingWithTildeInPath }
+
+    func openFolder() { NSWorkspace.shared.open(folder) }
+
     func refresh() {
         guard settings.screenshotsOn else {
             if !shots.isEmpty { shots = [] }
@@ -44,6 +49,8 @@ final class ScreenshotStore: ObservableObject {
             return
         }
         if folderError { folderError = false }
+        let images = files.filter { ["png", "jpg", "jpeg", "heic", "tiff"].contains($0.pathExtension.lowercased()) }.count
+        if images != imageCount { imageCount = images }
         let newest = files
             .filter { ScreenshotFilter.isScreenshot(fileName: $0.lastPathComponent, marked: isMarked($0)) }
             .map { ($0, (try? $0.resourceValues(forKeys: Set(keys)).creationDate) ?? .distantPast) }
