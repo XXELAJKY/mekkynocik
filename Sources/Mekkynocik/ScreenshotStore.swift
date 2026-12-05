@@ -57,6 +57,31 @@ final class ScreenshotStore: ObservableObject {
         refresh()
     }
 
+    /// All saved screenshot files in the watched folder, not only the newest ones shown.
+    private func savedFiles() -> [URL] {
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil,
+                                                                  options: [.skipsHiddenFiles])) ?? []
+        return files.filter { ScreenshotFilter.isScreenshot(fileName: $0.lastPathComponent, marked: isMarked($0)) }
+    }
+
+    var savedCount: Int { savedFiles().count }
+    var clipboardCount: Int { clipFiles().count }
+
+    /// Saved files go to the Trash so they can be restored; clipboard copies are removed.
+    func delete(_ shot: Shot) {
+        if shot.fromClipboard {
+            try? FileManager.default.removeItem(at: shot.url)
+        } else {
+            try? FileManager.default.trashItem(at: shot.url, resultingItemURL: nil)
+        }
+        refresh()
+    }
+
+    func deleteAll() {
+        for url in savedFiles() { try? FileManager.default.trashItem(at: url, resultingItemURL: nil) }
+        clearClipboardShots()
+    }
+
     func clearClipboardShots() {
         for url in clipFiles() { try? FileManager.default.removeItem(at: url) }
         refresh()

@@ -103,12 +103,42 @@ struct Message: View {
     }
 }
 
+/// "Delete all" with an inline confirmation, so that no dialog closes the panel.
+struct ClearBar: View {
+    let question: () -> String
+    let action: () -> Void
+    @State private var asking: String?
+
+    var body: some View {
+        HStack {
+            Spacer()
+            if let asking {
+                Text(asking).font(.callout)
+                Button("Áno, vymazať", role: .destructive) { action(); self.asking = nil }
+                Button("Zrušiť") { self.asking = nil }
+            } else {
+                Button("Vymazať všetko") { asking = question() }
+            }
+        }
+    }
+}
+
 struct ScreenshotsView: View {
     @ObservedObject var store: ScreenshotStore
     @ObservedObject var settings: Settings
     let clipboard: ClipboardStore
 
     var body: some View {
+        VStack(spacing: 8) {
+            if settings.screenshotsOn && !store.shots.isEmpty {
+                ClearBar(question: { "Uložené do Koša: \(store.savedCount), zo schránky natrvalo: \(store.clipboardCount)" },
+                         action: { store.deleteAll() })
+            }
+            content
+        }
+    }
+
+    @ViewBuilder private var content: some View {
         if !settings.screenshotsOn {
             Message(text: "Screenshoty sú vypnuté v Nastaveniach.")
         } else if store.folderError && store.shots.isEmpty {
@@ -135,7 +165,12 @@ struct ScreenshotsView: View {
                                 .frame(height: 96)
                             Text(shot.date, format: .dateTime.day().month().hour().minute())
                                 .font(.caption)
-                            Button("Kopírovať") { clipboard.copyImage(at: shot.url) }
+                            HStack {
+                                Button("Kopírovať") { clipboard.copyImage(at: shot.url) }
+                                Button { store.delete(shot) } label: { Image(systemName: "trash") }
+                                    .accessibilityLabel("Vymazať screenshot")
+                                    .help(shot.fromClipboard ? "Vymazať natrvalo" : "Presunúť do Koša")
+                            }
                         }
                         .frame(maxWidth: .infinity)
                         .padding(8)
@@ -161,6 +196,10 @@ struct ClipboardView: View {
         VStack(spacing: 8) {
             if !settings.clipboardOn {
                 Text("Nové položky sa neukladajú, história je vypnutá.").font(.caption).foregroundStyle(.secondary)
+            }
+            if !store.history.items.isEmpty || screenshots.shots.contains(where: \.fromClipboard) {
+                ClearBar(question: { "Vymazať texty aj obrázky zo schránky?" },
+                         action: { store.clear(); screenshots.clearClipboardShots() })
             }
             TextField("Hľadať v schránke", text: $query)
                 .textFieldStyle(.roundedBorder)

@@ -6,6 +6,7 @@ Malý panel v notchi pre macOS (Apple Silicon). Na Macu bez notchu kreslí umel�
 - screenshoty uložené do súboru aj do schránky: náhľady, kopírovanie, potiahnutie do inej appky, dvojklik otvorí
   (obrázky zo schránky sa ukladajú v `~/Library/Application Support/Mekkynocik/shots/`, najviac 20)
 - história textovej schránky s vyhľadávaním
+- vymazanie všetkého na záložke, screenshoty aj po jednom (uložené súbory idú do Koša)
 - nastavenia: vzhľad, priesvitnosť, zapnutie a vypnutie funkcií
 
 ## Inštalácia
