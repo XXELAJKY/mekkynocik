@@ -1,0 +1,218 @@
+import AppKit
+import NotchCore
+import SwiftUI
+
+enum Tab: String, CaseIterable, Identifiable {
+    case screenshots = "Screenshoty"
+    case clipboard = "Schránka"
+    case settings = "Nastavenia"
+    var id: String { rawValue }
+}
+
+struct VisualEffect: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let view = NSVisualEffectView()
+        view.material = .hudWindow
+        view.blendingMode = .behindWindow
+        view.state = .active
+        return view
+    }
+    func updateNSView(_ nsView: NSVisualEffectView, context: Context) {}
+}
+
+struct RootView: View {
+    @ObservedObject var state: PanelState
+    @ObservedObject var settings: Settings
+    let clipboard: ClipboardStore
+    let screenshots: ScreenshotStore
+    @State private var tab = Tab.screenshots
+
+    var body: some View {
+        Group {
+            if state.expanded { expanded } else { bar }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+
+    @ViewBuilder private var bar: some View {
+        if state.style == .floating {
+            Text("Panel")
+                .font(.system(size: 12, weight: .semibold))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(.regularMaterial, in: Capsule())
+        } else {
+            UnevenRoundedRectangle(bottomLeadingRadius: 12, bottomTrailingRadius: 12)
+                .fill(.black)
+        }
+    }
+
+    private var expanded: some View {
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        return VStack(spacing: 10) {
+            if state.style != .floating {
+                UnevenRoundedRectangle(bottomLeadingRadius: 12, bottomTrailingRadius: 12)
+                    .fill(.black)
+                    .frame(width: 200, height: state.barHeight)
+            }
+            Picker("Záložka", selection: $tab) {
+                ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .padding(.top, state.style == .floating ? 14 : 0)
+            .padding(.horizontal, 14)
+
+            Group {
+                switch tab {
+                case .screenshots: ScreenshotsView(store: screenshots, settings: settings)
+                case .clipboard: ClipboardView(store: clipboard, settings: settings)
+                case .settings: SettingsView(settings: settings, clipboard: clipboard, hasNotch: state.style == .notch)
+                }
+            }
+            .padding([.horizontal, .bottom], 14)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        }
+        .background {
+            ZStack {
+                VisualEffect()
+                Color(nsColor: .windowBackgroundColor).opacity(settings.opacity / 100)
+            }
+            .clipShape(shape)
+        }
+        .overlay(shape.strokeBorder(.primary.opacity(0.12)))
+    }
+}
+
+struct Message: View {
+    let text: String
+    var body: some View {
+        Text(text)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+struct ScreenshotsView: View {
+    @ObservedObject var store: ScreenshotStore
+    @ObservedObject var settings: Settings
+
+    var body: some View {
+        if !settings.screenshotsOn {
+            Message(text: "Screenshoty sú vypnuté v Nastaveniach.")
+        } else if store.folderError {
+            Message(text: "Priečinok so screenshotmi sa nedá čítať.\nPovoľ prístup v Nastaveniach systému → Súkromie a bezpečnosť → Súbory a priečinky.")
+        } else if store.shots.isEmpty {
+            Message(text: "Zatiaľ žiadne screenshoty.")
+        } else {
+            ScrollView {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
+                    ForEach(store.shots) { shot in
+                        VStack(spacing: 4) {
+                            Image(nsImage: shot.thumbnail)
+                                .resizable()
+                                .scaledToFit()
+                                .frame(height: 96)
+                            Text(shot.date, format: .dateTime.day().month().hour().minute())
+                                .font(.caption)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(8)
+                        .background(.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
+                        .onDrag { NSItemProvider(contentsOf: shot.url) ?? NSItemProvider() }
+                        .onTapGesture(count: 2) { NSWorkspace.shared.open(shot.url) }
+                        .help("Potiahni do inej appky, dvojklik otvorí")
+                    }
+                }
+            }
+        }
+    }
+}
+
+struct ClipboardView: View {
+    @ObservedObject var store: ClipboardStore
+    @ObservedObject var settings: Settings
+    @State private var query = ""
+    @State private var copied: UUID?
+
+    var body: some View {
+        VStack(spacing: 8) {
+            if !settings.clipboardOn {
+                Text("Nové položky sa neukladajú, história je vypnutá.").font(.caption).foregroundStyle(.secondary)
+            }
+            TextField("Hľadať v schránke", text: $query)
+                .textFieldStyle(.roundedBorder)
+            let items = store.history.search(query)
+            if items.isEmpty {
+                Message(text: query.isEmpty ? "Zatiaľ nič skopírované." : "Nič sa nenašlo.")
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 6) {
+                        ForEach(items) { item in
+                            HStack {
+                                Text(String(item.text.prefix(200)))
+                                    .lineLimit(2)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                Button(copied == item.id ? "Skopírované" : "Kopírovať") {
+                                    store.copy(item)
+                                    copied = item.id
+                                }
+                                Button {
+                                    store.remove(item)
+                                } label: {
+                                    Image(systemName: "trash")
+                                }
+                                .accessibilityLabel("Vymazať položku")
+                            }
+                            .padding(8)
+                            .background(.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+struct SettingsView: View {
+    @ObservedObject var settings: Settings
+    let clipboard: ClipboardStore
+    let hasNotch: Bool
+    @State private var confirmWipe = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Picker("Vzhľad panela", selection: $settings.theme) {
+                ForEach(Theme.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            HStack {
+                Text("Nepriehľadnosť panela")
+                Slider(value: $settings.opacity, in: 40...100, step: 5)
+                Text("\(Int(settings.opacity)) %").monospacedDigit()
+            }
+            if !hasNotch {
+                Picker("Mac bez notchu", selection: $settings.simulatedNotch) {
+                    Text("Umelý notch").tag(true)
+                    Text("Plávajúci panel").tag(false)
+                }
+                .pickerStyle(.segmented)
+            }
+            Toggle("Screenshoty", isOn: $settings.screenshotsOn)
+            Toggle("História schránky", isOn: $settings.clipboardOn)
+            // Confirmation is inline so that no separate dialog closes the panel.
+            HStack {
+                if confirmWipe {
+                    Text("Naozaj vymazať?")
+                    Button("Áno, vymazať", role: .destructive) { clipboard.clear(); confirmWipe = false }
+                    Button("Zrušiť") { confirmWipe = false }
+                } else {
+                    Button("Vymazať históriu schránky") { confirmWipe = true }
+                }
+                Spacer()
+                Button("Ukončiť appku") { NSApplication.shared.terminate(nil) }
+            }
+        }
+        .toggleStyle(.switch)
+    }
+}

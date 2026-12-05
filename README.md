@@ -1,0 +1,22 @@
+# Mekkynocik
+
+Malý panel v notchi pre macOS (Apple Silicon). Na Macu bez notchu kreslí umelý notch alebo plávajúci panel.
+
+## Etapa 1
+- screenshoty: náhľady, potiahnutie do inej appky, dvojklik otvorí
+- história textovej schránky s vyhľadávaním
+- nastavenia: vzhľad, priesvitnosť, zapnutie a vypnutie funkcií
+
+## Inštalácia
+1. V záložke **Actions** otvor posledný úspešný beh a stiahni `Mekkynocik`.
+2. Rozbaľ a presuň `Mekkynocik.app` do Aplikácií.
+3. Appka nie je overená Applom. Po prvom pokuse o otvorenie ju povoľ v
+   Nastaveniach systému → Súkromie a bezpečnosť → **Aj tak otvoriť**.
+
+## Súkromie
+Appka nič neposiela po sieti. História schránky je nešifrovaný súbor v
+`~/Library/Application Support/Mekkynocik/`. Obsah, ktorý iná appka označí ako
+súkromný (napr. správcovia hesiel), sa neukladá. Neoznačené heslo sa uložiť môže.
+
+## Zostavenie u seba
+`swift test` a `./scripts/build-app.sh`

@@ -1,0 +1,44 @@
+import AppKit
+import Combine
+
+enum Theme: String, CaseIterable, Identifiable {
+    case light, dark, system
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .light: return "Svetlý"
+        case .dark: return "Tmavý"
+        case .system: return "Podľa systému"
+        }
+    }
+    var appearance: NSAppearance? {
+        switch self {
+        case .light: return NSAppearance(named: .aqua)
+        case .dark: return NSAppearance(named: .darkAqua)
+        case .system: return nil
+        }
+    }
+}
+
+@MainActor
+final class Settings: ObservableObject {
+    private let defaults = UserDefaults.standard
+
+    @Published var theme: Theme { didSet { defaults.set(theme.rawValue, forKey: "theme") } }
+    /// Panel opacity in percent, 40...100.
+    @Published var opacity: Double { didSet { defaults.set(opacity, forKey: "opacity") } }
+    /// On a Mac without a notch: draw a simulated notch (true) or a floating pill (false).
+    @Published var simulatedNotch: Bool { didSet { defaults.set(simulatedNotch, forKey: "simulatedNotch") } }
+    @Published var screenshotsOn: Bool { didSet { defaults.set(screenshotsOn, forKey: "screenshotsOn") } }
+    @Published var clipboardOn: Bool { didSet { defaults.set(clipboardOn, forKey: "clipboardOn") } }
+
+    init() {
+        defaults.register(defaults: ["theme": Theme.light.rawValue, "opacity": 75.0, "simulatedNotch": true,
+                                     "screenshotsOn": true, "clipboardOn": true])
+        theme = Theme(rawValue: defaults.string(forKey: "theme") ?? "") ?? .light
+        opacity = min(100, max(40, defaults.double(forKey: "opacity")))
+        simulatedNotch = defaults.bool(forKey: "simulatedNotch")
+        screenshotsOn = defaults.bool(forKey: "screenshotsOn")
+        clipboardOn = defaults.bool(forKey: "clipboardOn")
+    }
+}

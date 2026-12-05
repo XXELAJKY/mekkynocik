@@ -1,0 +1,27 @@
+name: Build
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Testy
+        run: swift test
+      - name: Zostavenie appky
+        run: ./scripts/build-app.sh
+      - name: Skúška spustenia
+        run: |
+          dist/Mekkynocik.app/Contents/MacOS/Mekkynocik &
+          PID=$!
+          sleep 8
+          kill -0 $PID
+          kill $PID
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mekkynocik
+          path: dist/Mekkynocik.zip
