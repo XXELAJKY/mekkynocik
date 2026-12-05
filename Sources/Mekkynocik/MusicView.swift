@@ -1,0 +1,120 @@
+import AppKit
+import NotchCore
+import SwiftUI
+
+struct MusicView: View {
+    @ObservedObject var store: MediaStore
+    @ObservedObject var settings: Settings
+
+    var body: some View {
+        if !settings.musicOn {
+            Message(text: "Hudba je vypnutá v Nastaveniach.")
+        } else if store.unavailable {
+            Message(text: "Nedá sa zistiť, čo hrá. Skús appku spustiť znova.")
+        } else if let item = store.current {
+            VStack(spacing: 16) {
+                HStack(spacing: 14) {
+                    cover(item)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(item.title).font(.headline).lineLimit(2)
+                        Text(item.artist).foregroundStyle(.secondary).lineLimit(1)
+                        Text(item.sourceName).font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                }
+                if item.duration > 0 {
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        let position = item.position(at: context.date)
+                        VStack(spacing: 4) {
+                            ProgressView(value: position, total: item.duration)
+                                .tint(item.isSpeech ? .teal : .blue)
+                            HStack {
+                                Text(time(position))
+                                Spacer()
+                                Text(time(item.duration))
+                            }
+                            .font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                HStack(spacing: 28) {
+                    control("backward.fill", "Predošlá") { store.send(.previous) }
+                    control(item.playing ? "pause.fill" : "play.fill", item.playing ? "Pauza" : "Prehrať") {
+                        store.send(.playPause)
+                    }
+                    control("forward.fill", "Ďalšia") { store.send(.next) }
+                }
+                Spacer(minLength: 0)
+            }
+        } else {
+            Message(text: "Nič nehrá.\nSpusti hudbu v Music, Podcasts alebo video v Safari či Chrome.")
+        }
+    }
+
+    @ViewBuilder private func cover(_ item: NowPlaying) -> some View {
+        if let data = item.artwork, let image = NSImage(data: data) {
+            Image(nsImage: image)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 96, height: 96)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+        } else {
+            Image(systemName: item.isSpeech ? "mic.fill" : "music.note")
+                .font(.system(size: 34))
+                .frame(width: 96, height: 96)
+                .background(.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+        }
+    }
+
+    private func control(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: 24)).frame(width: 52, height: 44)
+        }
+        .buttonStyle(.plain)
+        .contentShape(Rectangle())
+        .accessibilityLabel(label)
+    }
+
+    private func time(_ seconds: Double) -> String {
+        let total = Int(seconds)
+        return total >= 3600
+            ? String(format: "%d:%02d:%02d", total / 3600, total / 60 % 60, total % 60)
+            : String(format: "%d:%02d", total / 60, total % 60)
+    }
+}
+
+/// The notch (or pill) with a coloured glow while something is playing.
+struct BarView: View {
+    @ObservedObject var state: PanelState
+    @ObservedObject var settings: Settings
+    @ObservedObject var media: MediaStore
+
+    private var glow: Color? {
+        guard settings.glowOn, let item = media.current, item.playing else { return nil }
+        return item.isSpeech ? .teal : .blue
+    }
+
+    var body: some View {
+        Group {
+            if state.style == .floating {
+                decorated(Capsule(), fill: AnyShapeStyle(.regularMaterial))
+                    .overlay(Text("Panel").font(.system(size: 12, weight: .semibold)))
+            } else {
+                decorated(UnevenRoundedRectangle(bottomLeadingRadius: 12, bottomTrailingRadius: 12),
+                          fill: AnyShapeStyle(.black))
+            }
+        }
+        .frame(width: state.barWidth, height: state.barHeight)
+    }
+
+    private func decorated<S: Shape>(_ shape: S, fill: AnyShapeStyle) -> some View {
+        ZStack {
+            if let glow {
+                shape.stroke(glow, lineWidth: 6).blur(radius: 6)
+                shape.stroke(glow, lineWidth: 4)
+            }
+            shape.fill(fill)
+        }
+        .animation(.easeInOut(duration: 0.4), value: glow)
+    }
+}

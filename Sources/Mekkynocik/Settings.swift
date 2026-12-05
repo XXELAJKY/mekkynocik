@@ -32,13 +32,19 @@ final class Settings: ObservableObject {
     @Published var screenshotsOn: Bool { didSet { defaults.set(screenshotsOn, forKey: "screenshotsOn") } }
     @Published var clipboardOn: Bool { didSet { defaults.set(clipboardOn, forKey: "clipboardOn") } }
 
+    @Published var musicOn: Bool { didSet { defaults.set(musicOn, forKey: "musicOn") } }
+    @Published var glowOn: Bool { didSet { defaults.set(glowOn, forKey: "glowOn") } }
+
     init() {
         defaults.register(defaults: ["theme": Theme.light.rawValue, "opacity": 40.0, "simulatedNotch": true,
-                                     "screenshotsOn": true, "clipboardOn": true])
+                                     "screenshotsOn": true, "clipboardOn": true,
+                                     "musicOn": true, "glowOn": true])
         theme = Theme(rawValue: defaults.string(forKey: "theme") ?? "") ?? .light
         opacity = min(100, max(10, defaults.double(forKey: "opacity")))
         simulatedNotch = defaults.bool(forKey: "simulatedNotch")
         screenshotsOn = defaults.bool(forKey: "screenshotsOn")
         clipboardOn = defaults.bool(forKey: "clipboardOn")
+        musicOn = defaults.bool(forKey: "musicOn")
+        glowOn = defaults.bool(forKey: "glowOn")
     }
 }

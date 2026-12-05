@@ -4,6 +4,7 @@ import SwiftUI
 
 enum Tab: String, CaseIterable, Identifiable {
     case screenshots = "Screenshoty"
+    case music = "Hudba"
     case clipboard = "Schránka"
     case settings = "Nastavenia"
     var id: String { rawValue }
@@ -31,25 +32,19 @@ struct RootView: View {
     @ObservedObject var settings: Settings
     let clipboard: ClipboardStore
     let screenshots: ScreenshotStore
+    let media: MediaStore
     @State private var tab = Tab.screenshots
 
     var body: some View {
         Group {
-            if state.expanded { expanded } else { bar }
+            if state.expanded {
+                expanded
+            } else {
+                BarView(state: state, settings: settings, media: media)
+                    .padding(.top, state.style == .floating ? 20 : 0)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-    }
-
-    @ViewBuilder private var bar: some View {
-        if state.style == .floating {
-            Text("Panel")
-                .font(.system(size: 12, weight: .semibold))
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(.regularMaterial, in: Capsule())
-        } else {
-            UnevenRoundedRectangle(bottomLeadingRadius: 12, bottomTrailingRadius: 12)
-                .fill(.black)
-        }
     }
 
     private var expanded: some View {
@@ -66,6 +61,7 @@ struct RootView: View {
             Group {
                 switch tab {
                 case .screenshots: ScreenshotsView(store: screenshots, settings: settings, clipboard: clipboard)
+                case .music: MusicView(store: media, settings: settings)
                 case .clipboard: ClipboardView(store: clipboard, settings: settings, screenshots: screenshots)
                 case .settings: SettingsView(settings: settings, clipboard: clipboard, screenshots: screenshots, hasNotch: state.style == .notch)
                 }
@@ -84,9 +80,7 @@ struct RootView: View {
 
         return VStack(spacing: 0) {
             if state.style != .floating {
-                UnevenRoundedRectangle(bottomLeadingRadius: 12, bottomTrailingRadius: 12)
-                    .fill(.black)
-                    .frame(width: state.barWidth, height: state.barHeight)
+                BarView(state: state, settings: settings, media: media)
             }
             canvas
         }
@@ -278,6 +272,8 @@ struct SettingsView: View {
             }
             Toggle("Screenshoty", isOn: $settings.screenshotsOn)
             Toggle("História schránky", isOn: $settings.clipboardOn)
+            Toggle("Hudba", isOn: $settings.musicOn)
+            Toggle("Svetelný efekt pri hraní", isOn: $settings.glowOn)
             // Confirmation is inline so that no separate dialog closes the panel.
             HStack {
                 if confirmWipe {

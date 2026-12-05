@@ -9,6 +9,14 @@ Malý panel v notchi pre macOS (Apple Silicon). Na Macu bez notchu kreslí umel�
 - vymazanie všetkého na záložke, screenshoty aj po jednom (uložené súbory idú do Koša)
 - nastavenia: vzhľad, priesvitnosť, zapnutie a vypnutie funkcií
 
+## Etapa 2
+- čo práve hrá (Music, Podcasts, video v Safari a Chrome), prehrať, pauza, predošlá, ďalšia
+- farebné podsvietenie notchu: modrá hudba, tyrkysová podcasty
+
+Používa [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter)
+(BSD-3-Clause, © Jonas van den Berg a prispievatelia). Opiera sa o neverejné
+rozhranie macOS, takže ho budúca aktualizácia systému môže znefunkčniť.
+
 ## Inštalácia
 1. V záložke **Actions** otvor posledný úspešný beh a stiahni `Mekkynocik`.
 2. Rozbaľ a presuň `Mekkynocik.app` do Aplikácií.

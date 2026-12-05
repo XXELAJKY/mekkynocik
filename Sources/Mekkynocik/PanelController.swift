@@ -30,9 +30,12 @@ final class PanelController {
     private var leftAt: Date?
     private var enteredAt: Date?
 
+    /// Area that opens the panel; the collapsed window is larger to leave room for the glow.
+    private var barRect = NSRect.zero
+    private static let glowMargin: CGFloat = 20
     private let expandedSize = NSSize(width: 660, height: 460)
 
-    init(settings: Settings, clipboard: ClipboardStore, screenshots: ScreenshotStore) {
+    init(settings: Settings, clipboard: ClipboardStore, screenshots: ScreenshotStore, media: MediaStore) {
         self.settings = settings
         panel = NotchPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
                            backing: .buffered, defer: false)
@@ -43,8 +46,10 @@ final class PanelController {
         panel.hasShadow = false
         panel.hidesOnDeactivate = false
 
-        let root = RootView(state: state, settings: settings, clipboard: clipboard, screenshots: screenshots)
-        panel.contentView = NSHostingView(rootView: root)
+        let root = RootView(state: state, settings: settings, clipboard: clipboard, screenshots: screenshots, media: media)
+        let hosting = NSHostingView(rootView: root)
+        hosting.sizingOptions = []
+        panel.contentView = hosting
 
         settings.$theme.sink { [weak self] theme in self?.panel.appearance = theme.appearance }
             .store(in: &cancellables)
@@ -108,16 +113,27 @@ final class PanelController {
 
         // With a notch, the window keeps a transparent strip beside it and the canvas starts below.
         let strip = state.style == .floating ? 0 : barHeight
-        let size = state.expanded
-            ? NSSize(width: expandedSize.width, height: expandedSize.height + strip)
-            : NSSize(width: barWidth, height: barHeight)
-        panel.setFrame(NSRect(x: frame.midX - size.width / 2, y: top - size.height,
-                              width: size.width, height: size.height), display: true)
+        barRect = NSRect(x: frame.midX - barWidth / 2, y: top - barHeight, width: barWidth, height: barHeight)
+        let margin = Self.glowMargin
+        let target: NSRect
+        if state.expanded {
+            let size = NSSize(width: expandedSize.width, height: expandedSize.height + strip)
+            target = NSRect(x: frame.midX - size.width / 2, y: top - size.height, width: size.width, height: size.height)
+        } else {
+            // The floating pill also needs room for the glow above it.
+            let above = state.style == .floating ? margin : 0
+            target = NSRect(x: barRect.minX - margin, y: barRect.minY - margin,
+                            width: barWidth + 2 * margin, height: barHeight + margin + above)
+        }
+        // Collapsed, the window is only decoration and must not block clicks.
+        panel.ignoresMouseEvents = !state.expanded
+        panel.setFrame(target, display: true)
     }
 
     /// Opens after the pointer rests on the bar, closes shortly after it leaves the panel.
     private func trackMouse() {
-        let inside = panel.frame.insetBy(dx: -2, dy: -2).contains(NSEvent.mouseLocation)
+        let area = state.expanded ? panel.frame : barRect
+        let inside = area.insetBy(dx: -2, dy: -2).contains(NSEvent.mouseLocation)
         let now = Date()
         if !state.expanded {
             if inside {

@@ -4,13 +4,16 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var controller: PanelController?
     private var statusItem: NSStatusItem?
+    private var media: MediaStore?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let settings = Settings()
         let clipboard = ClipboardStore(settings: settings)
         let screenshots = ScreenshotStore(settings: settings)
         clipboard.onImage = { [weak screenshots] data in screenshots?.addFromClipboard(data) }
-        controller = PanelController(settings: settings, clipboard: clipboard, screenshots: screenshots)
+        let media = MediaStore(settings: settings)
+        self.media = media
+        controller = PanelController(settings: settings, clipboard: clipboard, screenshots: screenshots, media: media)
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.image = NSImage(systemSymbolName: "rectangle.topthird.inset.filled",
@@ -23,6 +26,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(NSMenuItem(title: "Ukončiť", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         item.menu = menu
         statusItem = item
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        media?.stop()
     }
 
     @objc private func openPanel() {

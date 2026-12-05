@@ -9,5 +9,20 @@ rm -rf dist
 mkdir -p "$APP/Contents/MacOS"
 cp "$BIN" "$APP/Contents/MacOS/Mekkynocik"
 cp scripts/Info.plist "$APP/Contents/Info.plist"
+
+# Media module (BSD-3-Clause), pinned to a reviewed commit.
+MRA_COMMIT=9e9dcbe4f05e322a35e818c256b3e960c3a74f28
+MRA=.build/mediaremote-adapter
+rm -rf "$MRA"
+git clone -q https://github.com/ungive/mediaremote-adapter "$MRA"
+git -C "$MRA" checkout -q "$MRA_COMMIT"
+cmake -S "$MRA" -B "$MRA/build" -DCMAKE_BUILD_TYPE=Release >/dev/null
+cmake --build "$MRA/build" --target MediaRemoteAdapter >/dev/null
+mkdir -p "$APP/Contents/Frameworks" "$APP/Contents/Resources"
+cp -R "$MRA/build/MediaRemoteAdapter.framework" "$APP/Contents/Frameworks/"
+cp "$MRA/bin/mediaremote-adapter.pl" "$APP/Contents/Resources/"
+cp "$MRA/LICENSE" "$APP/Contents/Resources/mediaremote-adapter-LICENSE.txt"
+
+codesign --force --sign - "$APP/Contents/Frameworks/MediaRemoteAdapter.framework"
 codesign --force --sign - "$APP"
 ditto -c -k --keepParent "$APP" dist/Mekkynocik.zip
