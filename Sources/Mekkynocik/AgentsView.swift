@@ -25,37 +25,51 @@ struct AgentsView: View {
     @ObservedObject var settings: Settings
 
     var body: some View {
+        VStack(spacing: 6) {
+            SectionHeader(title: Tab.agents.rawValue) {
+                if settings.agentsOn && store.trusted {
+                    Button("Diagnostika") { store.runDiagnostics() }
+                        .buttonStyle(.link)
+                        .font(.system(size: 12))
+                }
+            }
+            content
+        }
+    }
+
+    @ViewBuilder private var content: some View {
         if !settings.agentsOn {
             Message(text: "AI agenti sú vypnutí v Nastaveniach.")
         } else if !store.trusted {
-            VStack(spacing: 12) {
-                Text("Na sledovanie appiek Claude a Gemini treba povolenie Prístupnosť.\nAppka číta len názvy tlačidiel a nič neschvaľuje.")
-                    .multilineTextAlignment(.center)
-                Button("Požiadať o povolenie") { store.requestPermission() }
+            Card {
+                VStack(spacing: 8) {
+                    Text("Na sledovanie appiek Claude a Gemini treba povolenie Prístupnosť.\nAppka číta len názvy tlačidiel a nič neschvaľuje.")
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button("Požiadať o povolenie") { store.requestPermission() }
+                }
+                .padding(10)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
-            VStack(spacing: 8) {
-                if store.agents.isEmpty {
-                    Message(text: "Nebeží appka Claude ani Gemini.")
-                }
-                ForEach(store.agents) { agent in
-                    HStack(spacing: 10) {
-                        Circle().fill(agent.state.color).frame(width: 12, height: 12)
-                        VStack(alignment: .leading) {
-                            Text(agent.id).font(.headline)
-                            Text(agent.state.title).font(.caption)
+            if store.agents.isEmpty {
+                Message(text: "Nebeží appka Claude ani Gemini.")
+            } else {
+                Card {
+                    ForEach(store.agents) { agent in
+                        CardRow(divider: agent.id != store.agents.first?.id) {
+                            Text(agent.id)
+                            Spacer()
+                            Circle().fill(agent.state.color).frame(width: 8, height: 8)
+                            Text(agent.state.title).font(.system(size: 11)).foregroundStyle(.secondary)
+                            IconButton(symbol: "arrow.up.forward.app", label: "Otvoriť") { store.open(agent) }
                         }
-                        Spacer()
-                        Button("Otvoriť") { store.open(agent) }
                     }
-                    .padding(10)
-                    .background(.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
                 }
-                Spacer(minLength: 0)
-                Button("Diagnostika") { store.runDiagnostics() }
+            }
+            if !store.diagnostics.isEmpty {
                 Text(store.diagnostics).font(.caption).foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

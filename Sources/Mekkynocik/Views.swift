@@ -11,6 +11,17 @@ enum Tab: String, CaseIterable, Identifiable {
     case settings = "Nastavenia"
     var id: String { rawValue }
 
+    var symbol: String {
+        switch self {
+        case .screenshots: return "photo"
+        case .music: return "music.note"
+        case .agents: return "sparkles"
+        case .dictation: return "mic"
+        case .clipboard: return "doc.on.clipboard"
+        case .settings: return "gearshape"
+        }
+    }
+
     /// Switched-off features have no tab.
     @MainActor static func visible(_ settings: Settings) -> [Tab] {
         allCases.filter {
@@ -79,30 +90,49 @@ struct RootView: View {
         }
     }
 
-    private var expanded: some View {
-        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
-        let canvas = VStack(spacing: 10) {
-            Picker("Záložka", selection: $tab) {
-                ForEach(Tab.visible(settings)) { Text($0.rawValue).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .padding(.top, 14)
-            .padding(.horizontal, 14)
-
-            Group {
-                switch tab {
-                case .screenshots: ScreenshotsView(store: screenshots, settings: settings, clipboard: clipboard)
-                case .music: MusicView(store: media, settings: settings)
-                case .agents: AgentsView(store: agents, settings: settings)
-                case .dictation: DictationView(store: dictation, settings: settings)
-                case .clipboard: ClipboardView(store: clipboard, settings: settings, screenshots: screenshots)
-                case .settings: SettingsView(settings: settings, clipboard: clipboard, screenshots: screenshots, hasNotch: state.style == .notch)
+    private var tabBar: some View {
+        HStack(spacing: 2) {
+            ForEach(Tab.visible(settings)) { item in
+                let selected = item == tab
+                Button { tab = item } label: {
+                    Image(systemName: item.symbol)
+                        .font(.system(size: 13))
+                        .frame(maxWidth: .infinity, minHeight: 26)
+                        .foregroundStyle(selected ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.secondary))
+                        .background(selected ? Color.card : .clear,
+                                    in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                        .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .help(item.rawValue)
+                .accessibilityLabel(item.rawValue)
+                .accessibilityAddTraits(selected ? .isSelected : [])
             }
-            .padding([.horizontal, .bottom], 14)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
+        .padding(2)
+        .background(.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+    }
+
+    private var expanded: some View {
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        let canvas = VStack(spacing: 8) {
+            tabBar
+
+            switch tab {
+            case .screenshots: ScreenshotsView(store: screenshots, settings: settings, clipboard: clipboard)
+            case .music: MusicView(store: media, settings: settings)
+            case .agents: AgentsView(store: agents, settings: settings)
+            case .dictation: DictationView(store: dictation, settings: settings)
+            case .clipboard: ClipboardView(store: clipboard, settings: settings, screenshots: screenshots)
+            case .settings: SettingsView(settings: settings, clipboard: clipboard, screenshots: screenshots, hasNotch: state.style == .notch)
+            }
+        }
+        .font(.system(size: 13))
+        .controlSize(.small)
+        .padding(8)
+        .frame(width: PanelController.canvasWidth)
+        // The canvas takes the height of its content; the window follows it.
+        .fixedSize(horizontal: false, vertical: true)
         .background {
             ZStack {
                 VisualEffect(strength: 0.35 + 0.65 * settings.opacity / 100)
@@ -111,6 +141,7 @@ struct RootView: View {
             .clipShape(shape)
         }
         .overlay(shape.strokeBorder(.primary.opacity(0.12)))
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { state.canvasHeight = $0 }
 
         return VStack(spacing: PanelController.notchGap) {
             if state.style != .floating {
@@ -121,47 +152,18 @@ struct RootView: View {
     }
 }
 
-struct Message: View {
-    let text: String
-    var body: some View {
-        Text(text)
-            .foregroundStyle(.secondary)
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}
-
-/// "Delete all" with an inline confirmation, so that no dialog closes the panel.
-struct ClearBar: View {
-    let question: () -> String
-    let action: () -> Void
-    @State private var asking: String?
-
-    var body: some View {
-        HStack {
-            Spacer()
-            if let asking {
-                Text(asking).font(.callout)
-                Button("Áno, vymazať", role: .destructive) { action(); self.asking = nil }
-                Button("Zrušiť") { self.asking = nil }
-            } else {
-                Button("Vymazať všetko") { asking = question() }
-            }
-        }
-    }
-}
-
 struct ScreenshotsView: View {
     @ObservedObject var store: ScreenshotStore
     @ObservedObject var settings: Settings
     let clipboard: ClipboardStore
+    @State private var copied: URL?
 
     var body: some View {
-        VStack(spacing: 8) {
-            if settings.screenshotsOn && !store.shots.isEmpty {
-                ClearBar(question: { "Uložené do Koša: \(store.savedCount), zo schránky natrvalo: \(store.clipboardCount)" },
-                         action: { store.deleteAll() })
-            }
+        VStack(spacing: 6) {
+            ClearHeader(title: Tab.screenshots.rawValue,
+                        visible: settings.screenshotsOn && !store.shots.isEmpty,
+                        question: { "Uložené do Koša: \(store.savedCount), zo schránky natrvalo: \(store.clipboardCount)" },
+                        action: { store.deleteAll() })
             content
         }
     }
@@ -172,44 +174,65 @@ struct ScreenshotsView: View {
         } else if store.folderError && store.shots.isEmpty {
             Message(text: "Priečinok so screenshotmi sa nedá čítať.\nPovoľ prístup v Nastaveniach systému → Súkromie a bezpečnosť → Súbory a priečinky.")
         } else if store.shots.isEmpty {
-            VStack(spacing: 10) {
-                Text("Zatiaľ žiadne screenshoty.")
-                Text("Sledujem priečinok: \(store.folderName)")
-                Text("Obrázkov v priečinku: \(store.imageCount), z toho screenshotov: 0")
-                Text("Zobrazia sa snímky uložené do tohto priečinka aj snímky do schránky.")
-                    .multilineTextAlignment(.center)
-                Button("Otvoriť priečinok") { store.openFolder() }
+            Card {
+                VStack(spacing: 8) {
+                    Text("Zatiaľ žiadne screenshoty.")
+                    Text("Sledujem priečinok: \(store.folderName)")
+                    Text("Obrázkov v priečinku: \(store.imageCount), z toho screenshotov: 0")
+                    Text("Zobrazia sa snímky uložené do tohto priečinka aj snímky do schránky.")
+                    Button("Otvoriť priečinok") { store.openFolder() }
+                }
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .foregroundStyle(.secondary)
+                .padding(10)
             }
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
-            ScrollView {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
-                    ForEach(store.shots) { shot in
-                        VStack(spacing: 4) {
-                            Image(nsImage: shot.thumbnail)
-                                .resizable()
-                                .scaledToFit()
-                                .frame(height: 96)
-                            Text(shot.date, format: .dateTime.day().month().hour().minute())
-                                .font(.caption)
-                            HStack {
-                                Button("Kopírovať") { clipboard.copyImage(at: shot.url) }
-                                Button { store.delete(shot) } label: { Image(systemName: "trash") }
-                                    .accessibilityLabel("Vymazať screenshot")
-                                    .help(shot.fromClipboard ? "Vymazať natrvalo" : "Presunúť do Koša")
+            FittingScroll {
+                VStack(spacing: 6) {
+                    ForEach(Array(stride(from: 0, to: store.shots.count, by: 2)), id: \.self) { index in
+                        HStack(spacing: 6) {
+                            cell(store.shots[index])
+                            if index + 1 < store.shots.count {
+                                cell(store.shots[index + 1])
+                            } else {
+                                Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
                             }
                         }
-                        .frame(maxWidth: .infinity)
-                        .padding(8)
-                        .background(.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
-                        .onDrag { NSItemProvider(contentsOf: shot.url) ?? NSItemProvider() }
-                        .onTapGesture(count: 2) { NSWorkspace.shared.open(shot.url) }
-                        .help("Potiahni do inej appky, dvojklik otvorí")
                     }
                 }
             }
         }
+    }
+
+    private func cell(_ shot: Shot) -> some View {
+        Card {
+            VStack(spacing: 2) {
+                Image(nsImage: shot.thumbnail)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 76)
+                HStack(spacing: 0) {
+                    Text(shot.date, format: .dateTime.day().month().hour().minute())
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                    IconButton(symbol: copied == shot.url ? "checkmark" : "doc.on.doc", label: "Kopírovať", size: 11) {
+                        clipboard.copyImage(at: shot.url)
+                        copied = shot.url
+                    }
+                    IconButton(symbol: "trash", label: shot.fromClipboard ? "Vymazať natrvalo" : "Presunúť do Koša", size: 11) {
+                        store.delete(shot)
+                    }
+                }
+            }
+            .padding(4)
+        }
+        .onDrag { NSItemProvider(contentsOf: shot.url) ?? NSItemProvider() }
+        .onTapGesture(count: 2) { NSWorkspace.shared.open(shot.url) }
+        .help("Potiahni do inej appky, dvojklik otvorí")
     }
 }
 
@@ -221,23 +244,23 @@ struct ClipboardView: View {
     @State private var copied: UUID?
 
     var body: some View {
-        VStack(spacing: 8) {
+        let pictures = screenshots.shots.filter(\.fromClipboard)
+        VStack(spacing: 6) {
+            ClearHeader(title: Tab.clipboard.rawValue,
+                        visible: !store.history.items.isEmpty || !pictures.isEmpty,
+                        question: { "Vymazať texty aj obrázky zo schránky?" },
+                        action: { store.clear(); screenshots.clearClipboardShots() })
             if !settings.clipboardOn {
                 Text("Nové položky sa neukladajú, história je vypnutá.").font(.caption).foregroundStyle(.secondary)
             }
-            if !store.history.items.isEmpty || screenshots.shots.contains(where: \.fromClipboard) {
-                ClearBar(question: { "Vymazať texty aj obrázky zo schránky?" },
-                         action: { store.clear(); screenshots.clearClipboardShots() })
-            }
             TextField("Hľadať v schránke", text: $query)
                 .textFieldStyle(.roundedBorder)
-            let pictures = screenshots.shots.filter(\.fromClipboard)
             if query.isEmpty && !pictures.isEmpty {
-                ScrollView(.horizontal) {
-                    HStack(spacing: 8) {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
                         ForEach(pictures) { shot in
                             Button { store.copyImage(at: shot.url) } label: {
-                                Image(nsImage: shot.thumbnail).resizable().scaledToFit().frame(height: 60)
+                                Image(nsImage: shot.thumbnail).resizable().scaledToFit().frame(height: 48)
                             }
                             .buttonStyle(.plain)
                             .onDrag { NSItemProvider(contentsOf: shot.url) ?? NSItemProvider() }
@@ -246,31 +269,26 @@ struct ClipboardView: View {
                         }
                     }
                 }
+                .frame(height: 48)
             }
             let items = store.history.search(query)
             if items.isEmpty {
                 Message(text: query.isEmpty ? "Zatiaľ nič skopírované." : "Nič sa nenašlo.")
             } else {
-                ScrollView {
-                    LazyVStack(spacing: 6) {
+                FittingScroll(maxHeight: 280) {
+                    Card {
                         ForEach(items) { item in
-                            HStack {
-                                Text(String(item.text.prefix(200)))
-                                    .lineLimit(2)
+                            CardRow(divider: item.id != items.first?.id) {
+                                Text(String(item.text.prefix(200)).replacingOccurrences(of: "\n", with: " "))
+                                    .lineLimit(1)
                                     .frame(maxWidth: .infinity, alignment: .leading)
-                                Button(copied == item.id ? "Skopírované" : "Kopírovať") {
+                                    .help(String(item.text.prefix(200)))
+                                IconButton(symbol: copied == item.id ? "checkmark" : "doc.on.doc", label: "Kopírovať") {
                                     store.copy(item)
                                     copied = item.id
                                 }
-                                Button {
-                                    store.remove(item)
-                                } label: {
-                                    Image(systemName: "trash")
-                                }
-                                .accessibilityLabel("Vymazať položku")
+                                IconButton(symbol: "trash", label: "Vymazať položku") { store.remove(item) }
                             }
-                            .padding(8)
-                            .background(.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
                         }
                     }
                 }
@@ -287,52 +305,98 @@ struct SettingsView: View {
     @State private var confirmWipe = false
 
     var body: some View {
-        ScrollView {
-        VStack(alignment: .leading, spacing: 12) {
-            Picker("Vzhľad panela", selection: $settings.theme) {
-                ForEach(Theme.allCases) { Text($0.title).tag($0) }
+        VStack(spacing: 6) {
+            SectionHeader(title: Tab.settings.rawValue)
+            FittingScroll(maxHeight: 420) {
+                VStack(spacing: 8) {
+                    appearance
+                    features
+                    actions
+                }
             }
-            .pickerStyle(.segmented)
-            HStack {
-                Text("Nepriehľadnosť panela")
-                Slider(value: $settings.opacity, in: 10...100, step: 5)
-                Text("\(Int(settings.opacity)) %").monospacedDigit()
+        }
+    }
+
+    private var appearance: some View {
+        Card {
+            CardRow {
+                Text("Vzhľad")
+                Spacer()
+                Picker("Vzhľad", selection: $settings.theme) {
+                    ForEach(Theme.allCases) { Text($0.title).tag($0) }
+                }
+                .labelsHidden()
+                .fixedSize()
+            }
+            CardRow(divider: true) {
+                Text("Nepriehľadnosť")
+                Slider(value: $settings.opacity, in: 10...100)
+                    .accessibilityLabel("Nepriehľadnosť panela")
+                Text("\(Int(settings.opacity.rounded())) %").monospacedDigit().foregroundStyle(.secondary)
             }
             if !hasNotch {
-                Picker("Mac bez notchu", selection: $settings.simulatedNotch) {
-                    Text("Umelý notch").tag(true)
-                    Text("Plávajúci panel").tag(false)
+                CardRow(divider: true) {
+                    Text("Bez notchu")
+                    Spacer()
+                    Picker("Mac bez notchu", selection: $settings.simulatedNotch) {
+                        Text("Umelý notch").tag(true)
+                        Text("Plávajúci panel").tag(false)
+                    }
+                    .labelsHidden()
+                    .fixedSize()
                 }
-                .pickerStyle(.segmented)
             }
-            Picker("Po otvorení ukázať", selection: $settings.startTab) {
-                Text("Naposledy použitú").tag("")
-                ForEach(Tab.visible(settings).filter { $0 != .settings }) { Text($0.rawValue).tag($0.rawValue) }
+            CardRow(divider: true) {
+                Text("Po otvorení")
+                Spacer()
+                Picker("Po otvorení ukázať", selection: $settings.startTab) {
+                    Text("Naposledy použitú").tag("")
+                    ForEach(Tab.visible(settings).filter { $0 != .settings }) { Text($0.rawValue).tag($0.rawValue) }
+                }
+                .labelsHidden()
+                .fixedSize()
             }
-            Text("Funkcie (vypnutá zmizne z panela a nebeží)").font(.headline)
-            Toggle("Screenshoty", isOn: $settings.screenshotsOn)
-            Toggle("História schránky", isOn: $settings.clipboardOn)
-            Toggle("Hudba", isOn: $settings.musicOn)
-            Toggle("AI agenti", isOn: $settings.agentsOn)
-            Toggle("Diktovanie", isOn: $settings.dictationOn)
-            Toggle("Svetelné efekty", isOn: $settings.glowOn)
+        }
+    }
+
+    private var features: some View {
+        Card {
+            toggle("Screenshoty", $settings.screenshotsOn, divider: false)
+            toggle("História schránky", $settings.clipboardOn)
+            toggle("Hudba", $settings.musicOn)
+            toggle("AI agenti", $settings.agentsOn)
+            toggle("Diktovanie", $settings.dictationOn)
+            toggle("Svetelné efekty", $settings.glowOn)
             if settings.musicOn {
-                Toggle("Názov v notchi", isOn: $settings.titleOn)
+                toggle("Názov v notchi", $settings.titleOn)
             }
-            // Confirmation is inline so that no separate dialog closes the panel.
-            HStack {
-                if confirmWipe {
-                    Text("Naozaj vymazať?")
-                    Button("Áno, vymazať", role: .destructive) { clipboard.clear(); screenshots.clearClipboardShots(); confirmWipe = false }
-                    Button("Zrušiť") { confirmWipe = false }
-                } else {
-                    Button("Vymazať históriu schránky") { confirmWipe = true }
-                }
+        }
+    }
+
+    private func toggle(_ title: String, _ value: Binding<Bool>, divider: Bool = true) -> some View {
+        CardRow(divider: divider) {
+            Text(title)
+            Spacer()
+            Toggle(title, isOn: value)
+                .toggleStyle(.switch)
+                .controlSize(.mini)
+                .labelsHidden()
+        }
+    }
+
+    // Confirmation is inline so that no separate dialog closes the panel.
+    private var actions: some View {
+        HStack {
+            if confirmWipe {
+                Text("Naozaj vymazať?")
+                Spacer()
+                Button("Áno, vymazať", role: .destructive) { clipboard.clear(); screenshots.clearClipboardShots(); confirmWipe = false }
+                Button("Zrušiť") { confirmWipe = false }
+            } else {
+                Button("Vymazať históriu schránky") { confirmWipe = true }
                 Spacer()
                 Button("Ukončiť appku") { NSApplication.shared.terminate(nil) }
             }
-        }
-        .toggleStyle(.switch)
         }
     }
 }

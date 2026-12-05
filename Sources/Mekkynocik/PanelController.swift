@@ -19,6 +19,8 @@ final class PanelState: ObservableObject {
     @Published var barWidth: CGFloat = 200
     /// Width of the collapsed bar while it shows the title of what is playing.
     @Published var titleWidth: CGFloat?
+    /// Measured height of the opened canvas, which depends on the tab.
+    @Published var canvasHeight: CGFloat = 240
 }
 
 @MainActor
@@ -38,7 +40,9 @@ final class PanelController {
     private static let glowMargin: CGFloat = 20
     /// Space between the notch and the opened canvas.
     static let notchGap: CGFloat = 10
-    private let expandedSize = NSSize(width: 660, height: 460)
+    static let canvasWidth: CGFloat = 330
+    /// Where the panel was before it shrank, so that it does not close under a resting pointer.
+    private var keepRect: NSRect?
 
     init(settings: Settings, clipboard: ClipboardStore, screenshots: ScreenshotStore, media: MediaStore,
          agents: AgentStore, dictation: DictationStore) {
@@ -75,6 +79,13 @@ final class PanelController {
             .sink { [weak self] _ in self?.layout() }
             .store(in: &cancellables)
 
+        state.$canvasHeight.removeDuplicates()
+            .dropFirst().receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                if self?.state.expanded == true { self?.layout() }
+            }
+            .store(in: &cancellables)
+
         layout()
         panel.orderFrontRegardless()
         timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
@@ -93,6 +104,7 @@ final class PanelController {
 
     private func collapse() {
         state.expanded = false
+        keepRect = nil
         panel.resignKey()
         layout()
     }
@@ -136,13 +148,17 @@ final class PanelController {
         let shownWidth = state.titleWidth ?? barWidth
         let target: NSRect
         if state.expanded {
-            let size = NSSize(width: expandedSize.width, height: expandedSize.height + strip)
+            let size = NSSize(width: Self.canvasWidth, height: state.canvasHeight.rounded(.up) + strip)
             target = NSRect(x: frame.midX - size.width / 2, y: top - size.height, width: size.width, height: size.height)
         } else {
             // The floating pill also needs room for the glow above it.
             let above = state.style == .floating ? margin : 0
             target = NSRect(x: frame.midX - shownWidth / 2 - margin, y: barRect.minY - margin,
                             width: shownWidth + 2 * margin, height: barHeight + margin + above)
+        }
+        // The window was already open: remember its old area while it changes size.
+        if state.expanded && !panel.ignoresMouseEvents {
+            keepRect = keepRect?.union(panel.frame) ?? panel.frame
         }
         // Collapsed, the window is only decoration and must not block clicks.
         panel.ignoresMouseEvents = !state.expanded
@@ -152,7 +168,15 @@ final class PanelController {
     /// Opens after the pointer rests on the bar, closes shortly after it leaves the panel.
     private func trackMouse() {
         let area = state.expanded ? panel.frame : barRect
-        let inside = area.insetBy(dx: -2, dy: -2).contains(NSEvent.mouseLocation)
+        let mouse = NSEvent.mouseLocation
+        var inside = area.insetBy(dx: -2, dy: -2).contains(mouse)
+        if state.expanded {
+            if inside {
+                keepRect = nil
+            } else {
+                inside = keepRect?.contains(mouse) == true
+            }
+        }
         let now = Date()
         if !state.expanded {
             if inside {

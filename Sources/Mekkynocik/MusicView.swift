@@ -7,44 +7,54 @@ struct MusicView: View {
     @ObservedObject var settings: Settings
 
     var body: some View {
+        VStack(spacing: 6) {
+            SectionHeader(title: Tab.music.rawValue)
+            content
+        }
+    }
+
+    @ViewBuilder private var content: some View {
         if !settings.musicOn {
             Message(text: "Hudba je vypnutá v Nastaveniach.")
         } else if store.unavailable {
             Message(text: "Nedá sa zistiť, čo hrá. Skús appku spustiť znova.")
         } else if let item = store.current {
-            VStack(spacing: 16) {
-                HStack(spacing: 14) {
-                    cover(item)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(item.title).font(.headline).lineLimit(2)
-                        Text(item.artist).foregroundStyle(.secondary).lineLimit(1)
-                        Text(item.sourceName).font(.caption).foregroundStyle(.secondary)
+            Card {
+                VStack(spacing: 8) {
+                    HStack(spacing: 8) {
+                        cover(item)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(item.title).font(.system(size: 13, weight: .semibold)).lineLimit(2)
+                            Text(item.artist.isEmpty ? item.sourceName : "\(item.artist) · \(item.sourceName)")
+                                .font(.system(size: 11))
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
+                        Spacer(minLength: 0)
                     }
-                    Spacer()
-                }
-                if item.duration > 0 {
-                    TimelineView(.periodic(from: .now, by: 1)) { context in
-                        let position = item.position(at: context.date)
-                        VStack(spacing: 4) {
-                            ProgressView(value: position, total: item.duration)
-                                .tint(item.isSpeech ? .teal : .blue)
-                            HStack {
-                                Text(time(position))
-                                Spacer()
-                                Text(time(item.duration))
+                    if item.duration > 0 {
+                        TimelineView(.periodic(from: .now, by: 1)) { context in
+                            let position = item.position(at: context.date)
+                            VStack(spacing: 2) {
+                                ProgressView(value: position, total: item.duration)
+                                    .tint(item.isSpeech ? .teal : .blue)
+                                HStack {
+                                    Text(time(position))
+                                    Spacer()
+                                    Text(time(item.duration))
+                                }
+                                .font(.system(size: 11)).monospacedDigit().foregroundStyle(.secondary)
                             }
-                            .font(.caption).monospacedDigit().foregroundStyle(.secondary)
                         }
                     }
-                }
-                HStack(spacing: 28) {
-                    control("backward.fill", "Predošlá") { store.send(.previous) }
-                    control(item.playing ? "pause.fill" : "play.fill", item.playing ? "Pauza" : "Prehrať") {
-                        store.send(.playPause)
+                    HStack(spacing: 22) {
+                        IconButton(symbol: "backward.fill", label: "Predošlá", size: 16) { store.send(.previous) }
+                        IconButton(symbol: item.playing ? "pause.fill" : "play.fill",
+                                   label: item.playing ? "Pauza" : "Prehrať", size: 20) { store.send(.playPause) }
+                        IconButton(symbol: "forward.fill", label: "Ďalšia", size: 16) { store.send(.next) }
                     }
-                    control("forward.fill", "Ďalšia") { store.send(.next) }
                 }
-                Spacer(minLength: 0)
+                .padding(9)
             }
         } else {
             Message(text: "Nič nehrá.\nSpusti hudbu v Music, Podcasts alebo video v Safari či Chrome.")
@@ -56,23 +66,14 @@ struct MusicView: View {
             Image(nsImage: image)
                 .resizable()
                 .scaledToFit()
-                .frame(width: 96, height: 96)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .frame(width: 44, height: 44)
+                .clipShape(RoundedRectangle(cornerRadius: 7))
         } else {
             Image(systemName: item.isSpeech ? "mic.fill" : "music.note")
-                .font(.system(size: 34))
-                .frame(width: 96, height: 96)
-                .background(.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+                .font(.system(size: 19))
+                .frame(width: 44, height: 44)
+                .background(.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 7))
         }
-    }
-
-    private func control(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 24)).frame(width: 52, height: 44)
-        }
-        .buttonStyle(.plain)
-        .contentShape(Rectangle())
-        .accessibilityLabel(label)
     }
 
     private func time(_ seconds: Double) -> String {
