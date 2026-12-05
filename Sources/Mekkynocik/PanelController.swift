@@ -17,11 +17,14 @@ final class PanelState: ObservableObject {
     @Published var style: BarStyle = .notch
     @Published var barHeight: CGFloat = 32
     @Published var barWidth: CGFloat = 200
+    /// Width of the collapsed bar while it shows the title of what is playing.
+    @Published var titleWidth: CGFloat?
 }
 
 @MainActor
 final class PanelController {
     private let settings: Settings
+    private let media: MediaStore
     private let state = PanelState()
     private let panel: NotchPanel
     private var timer: Timer?
@@ -40,6 +43,7 @@ final class PanelController {
     init(settings: Settings, clipboard: ClipboardStore, screenshots: ScreenshotStore, media: MediaStore,
          agents: AgentStore, dictation: DictationStore) {
         self.settings = settings
+        self.media = media
         panel = NotchPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
                            backing: .buffered, defer: false)
         panel.level = .statusBar
@@ -62,6 +66,12 @@ final class PanelController {
             .store(in: &cancellables)
         NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)
             .receive(on: RunLoop.main)
+            .sink { [weak self] _ in self?.layout() }
+            .store(in: &cancellables)
+
+        media.$current.map { $0?.playing == true }.removeDuplicates()
+            .combineLatest(settings.$titleOn.removeDuplicates())
+            .dropFirst().receive(on: RunLoop.main)
             .sink { [weak self] _ in self?.layout() }
             .store(in: &cancellables)
 
@@ -119,6 +129,11 @@ final class PanelController {
         let strip = state.style == .floating ? 0 : barHeight + Self.notchGap
         barRect = NSRect(x: frame.midX - barWidth / 2, y: top - barHeight, width: barWidth, height: barHeight)
         let margin = Self.glowMargin
+        // Beside a real notch there is a wing on each side; otherwise the bar just gets wider.
+        // The area that opens the panel (barRect) stays the same, so menus are not affected.
+        let titled = settings.titleOn && media.current?.playing == true
+        state.titleWidth = titled ? (state.style == .notch ? barWidth + 2 * 150 : max(barWidth, 340)) : nil
+        let shownWidth = state.titleWidth ?? barWidth
         let target: NSRect
         if state.expanded {
             let size = NSSize(width: expandedSize.width, height: expandedSize.height + strip)
@@ -126,8 +141,8 @@ final class PanelController {
         } else {
             // The floating pill also needs room for the glow above it.
             let above = state.style == .floating ? margin : 0
-            target = NSRect(x: barRect.minX - margin, y: barRect.minY - margin,
-                            width: barWidth + 2 * margin, height: barHeight + margin + above)
+            target = NSRect(x: frame.midX - shownWidth / 2 - margin, y: barRect.minY - margin,
+                            width: shownWidth + 2 * margin, height: barHeight + margin + above)
         }
         // Collapsed, the window is only decoration and must not block clicks.
         panel.ignoresMouseEvents = !state.expanded

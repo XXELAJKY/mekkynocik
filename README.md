@@ -12,6 +12,7 @@ Malý panel v notchi pre macOS (Apple Silicon). Na Macu bez notchu kreslí umel�
 ## Etapa 2
 - čo práve hrá (Music, Podcasts, video v Safari a Chrome), prehrať, pauza, predošlá, ďalšia
 - farebné podsvietenie notchu: modrá hudba, tyrkysová podcasty
+- voliteľný názov prehrávanej skladby v notchi (po stranách skutočného notchu alebo v umelom)
 
 Používa [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter)
 (BSD-3-Clause, © Jonas van den Berg a prispievatelia). Opiera sa o neverejné

@@ -42,10 +42,12 @@ final class Settings: ObservableObject {
     /// Raw value of the tab shown on opening, or "" for the last used one.
     @Published var startTab: String { didSet { defaults.set(startTab, forKey: "startTab") } }
 
+    @Published var titleOn: Bool { didSet { defaults.set(titleOn, forKey: "titleOn") } }
+
     init() {
         defaults.register(defaults: ["theme": Theme.light.rawValue, "opacity": 40.0, "simulatedNotch": true,
                                      "screenshotsOn": true, "clipboardOn": true,
-                                     "musicOn": true, "glowOn": true, "agentsOn": true, "dictationOn": true])
+                                     "musicOn": true, "glowOn": true, "agentsOn": true, "dictationOn": true, "titleOn": true])
         theme = Theme(rawValue: defaults.string(forKey: "theme") ?? "") ?? .light
         opacity = min(100, max(10, defaults.double(forKey: "opacity")))
         simulatedNotch = defaults.bool(forKey: "simulatedNotch")
@@ -55,6 +57,7 @@ final class Settings: ObservableObject {
         glowOn = defaults.bool(forKey: "glowOn")
         agentsOn = defaults.bool(forKey: "agentsOn")
         dictationOn = defaults.bool(forKey: "dictationOn")
+        titleOn = defaults.bool(forKey: "titleOn")
         startTab = defaults.string(forKey: "startTab") ?? ""
     }
 }

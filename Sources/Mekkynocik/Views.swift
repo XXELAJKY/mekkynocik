@@ -58,7 +58,8 @@ struct RootView: View {
             if state.expanded {
                 expanded
             } else {
-                BarView(state: state, settings: settings, media: media, agents: agents, dictation: dictation)
+                BarView(state: state, settings: settings, media: media, agents: agents, dictation: dictation,
+                        showsTitle: true)
                     .padding(.top, state.style == .floating ? 20 : 0)
             }
         }
@@ -315,6 +316,9 @@ struct SettingsView: View {
             Toggle("AI agenti", isOn: $settings.agentsOn)
             Toggle("Diktovanie", isOn: $settings.dictationOn)
             Toggle("Svetelné efekty", isOn: $settings.glowOn)
+            if settings.musicOn {
+                Toggle("Názov v notchi", isOn: $settings.titleOn)
+            }
             // Confirmation is inline so that no separate dialog closes the panel.
             HStack {
                 if confirmWipe {

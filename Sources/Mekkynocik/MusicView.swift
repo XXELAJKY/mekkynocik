@@ -90,6 +90,13 @@ struct BarView: View {
     @ObservedObject var media: MediaStore
     @ObservedObject var agents: AgentStore
     @ObservedObject var dictation: DictationStore
+    /// True for the collapsed bar, which may show the title.
+    var showsTitle = false
+
+    private var title: NowPlaying? {
+        guard showsTitle, state.titleWidth != nil, let item = media.current, item.playing else { return nil }
+        return item
+    }
 
     private var glow: Color? {
         // A red glow always shows that the microphone is on.
@@ -104,13 +111,62 @@ struct BarView: View {
         Group {
             if state.style == .floating {
                 decorated(Capsule(), fill: AnyShapeStyle(.regularMaterial))
-                    .overlay(Text("Panel").font(.system(size: 12, weight: .semibold)))
+                    .overlay {
+                        if let title {
+                            label(title).padding(.horizontal, 14)
+                        } else {
+                            Text("Panel").font(.system(size: 12, weight: .semibold))
+                        }
+                    }
             } else {
                 decorated(UnevenRoundedRectangle(bottomLeadingRadius: 12, bottomTrailingRadius: 12),
                           fill: AnyShapeStyle(.black))
+                    .overlay {
+                        if let title {
+                            if state.style == .notch {
+                                wings(title).foregroundStyle(.white)
+                            } else {
+                                label(title).padding(.horizontal, 14).foregroundStyle(.white)
+                            }
+                        }
+                    }
             }
         }
-        .frame(width: state.barWidth, height: state.barHeight)
+        .frame(width: title == nil ? state.barWidth : state.titleWidth, height: state.barHeight)
+    }
+
+    private func symbol(_ item: NowPlaying) -> Image {
+        Image(systemName: item.isSpeech ? "mic.fill" : "music.note")
+    }
+
+    private func label(_ item: NowPlaying) -> some View {
+        HStack(spacing: 6) {
+            symbol(item)
+            Text(item.title).lineLimit(1).truncationMode(.tail)
+        }
+        .font(.system(size: 12, weight: .medium))
+    }
+
+    /// Icon on the left of the camera, title on the right.
+    private func wings(_ item: NowPlaying) -> some View {
+        let wing = max(0, ((state.titleWidth ?? state.barWidth) - state.barWidth) / 2)
+        return HStack(spacing: 0) {
+            Group {
+                if let data = item.artwork, let image = NSImage(data: data) {
+                    Image(nsImage: image).resizable().scaledToFit()
+                        .frame(width: 20, height: 20)
+                        .clipShape(RoundedRectangle(cornerRadius: 4))
+                } else {
+                    symbol(item)
+                }
+            }
+            .frame(width: wing)
+            Color.clear.frame(width: state.barWidth)
+            Text(item.title).lineLimit(1).truncationMode(.tail)
+                .padding(.horizontal, 8)
+                .frame(width: wing, alignment: .leading)
+        }
+        .font(.system(size: 12, weight: .medium))
     }
 
     private func decorated<S: Shape>(_ shape: S, fill: AnyShapeStyle) -> some View {
