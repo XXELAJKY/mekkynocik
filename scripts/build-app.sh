@@ -19,6 +19,15 @@ git -C "$MRA" checkout -q "$MRA_COMMIT"
 cmake -S "$MRA" -B "$MRA/build" -DCMAKE_BUILD_TYPE=Release >/dev/null
 cmake --build "$MRA/build" --target MediaRemoteAdapter >/dev/null
 mkdir -p "$APP/Contents/Frameworks" "$APP/Contents/Resources"
+
+# App icon from the 1024 px drawing.
+ICONSET=.build/AppIcon.iconset
+rm -rf "$ICONSET" && mkdir -p "$ICONSET"
+for s in 16 32 128 256 512; do
+  sips -z $s $s assets/icon.png --out "$ICONSET/icon_${s}x${s}.png" >/dev/null
+  sips -z $((s*2)) $((s*2)) assets/icon.png --out "$ICONSET/icon_${s}x${s}@2x.png" >/dev/null
+done
+iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
 cp -R "$MRA/build/MediaRemoteAdapter.framework" "$APP/Contents/Frameworks/"
 cp "$MRA/bin/mediaremote-adapter.pl" "$APP/Contents/Resources/"
 cp "$MRA/LICENSE" "$APP/Contents/Resources/mediaremote-adapter-LICENSE.txt"
