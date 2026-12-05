@@ -21,17 +21,24 @@ struct MusicView: View {
         } else if let item = store.current {
             Card {
                 VStack(spacing: 8) {
-                    HStack(spacing: 8) {
-                        cover(item)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(item.title).font(.system(size: 13, weight: .semibold)).lineLimit(2)
-                            Text(item.artist.isEmpty ? item.sourceName : "\(item.artist) · \(item.sourceName)")
-                                .font(.system(size: 11))
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
+                    Button { open(item) } label: {
+                        HStack(spacing: 8) {
+                            cover(item)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(item.title).font(.system(size: 13, weight: .semibold)).lineLimit(2)
+                                    .multilineTextAlignment(.leading)
+                                Text(item.artist.isEmpty ? sourceName(item) : "\(item.artist) · \(sourceName(item))")
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                            }
+                            Spacer(minLength: 0)
                         }
-                        Spacer(minLength: 0)
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
+                    .help("Otvoriť \(sourceName(item))")
+                    .accessibilityHint("Otvorí appku, ktorá prehráva")
                     if item.duration > 0 {
                         TimelineView(.periodic(from: .now, by: 1)) { context in
                             let position = item.position(at: context.date)
@@ -59,6 +66,21 @@ struct MusicView: View {
         } else {
             Message(text: "Nič nehrá.\nSpusti hudbu v Music, Podcasts alebo video v Safari či Chrome.")
         }
+    }
+
+    private func appURL(_ item: NowPlaying) -> URL? {
+        NSWorkspace.shared.urlForApplication(withBundleIdentifier: item.bundle)
+    }
+
+    /// Installed web apps have unreadable identifiers, so use the name of the app.
+    private func sourceName(_ item: NowPlaying) -> String {
+        guard item.isWebApp, let url = appURL(item) else { return item.sourceName }
+        return url.deletingPathExtension().lastPathComponent
+    }
+
+    private func open(_ item: NowPlaying) {
+        guard let url = appURL(item) else { return }
+        NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
     }
 
     @ViewBuilder private func cover(_ item: NowPlaying) -> some View {
@@ -114,7 +136,11 @@ struct BarView: View {
                 decorated(Capsule(), fill: AnyShapeStyle(.regularMaterial))
                     .overlay {
                         if let title {
-                            label(title).padding(.horizontal, 14)
+                            if settings.notchInfo == .icon {
+                                icon(title)
+                            } else {
+                                label(title).padding(.horizontal, 14)
+                            }
                         } else {
                             Text("Panel").font(.system(size: 12, weight: .semibold))
                         }
@@ -126,6 +152,8 @@ struct BarView: View {
                         if let title {
                             if state.style == .notch {
                                 wings(title).foregroundStyle(.white)
+                            } else if settings.notchInfo == .icon {
+                                icon(title).foregroundStyle(.white)
                             } else {
                                 label(title).padding(.horizontal, 14).foregroundStyle(.white)
                             }
@@ -148,24 +176,32 @@ struct BarView: View {
         .font(.system(size: 12, weight: .medium))
     }
 
+    @ViewBuilder private func icon(_ item: NowPlaying) -> some View {
+        if let data = item.artwork, let image = NSImage(data: data) {
+            Image(nsImage: image).resizable().scaledToFit()
+                .frame(width: 20, height: 20)
+                .clipShape(RoundedRectangle(cornerRadius: 4))
+        } else {
+            symbol(item)
+        }
+    }
+
     /// Icon on the left of the camera, title on the right.
     private func wings(_ item: NowPlaying) -> some View {
         let wing = max(0, ((state.titleWidth ?? state.barWidth) - state.barWidth) / 2)
         return HStack(spacing: 0) {
+            icon(item)
+                .frame(width: wing)
+            Color.clear.frame(width: state.barWidth)
             Group {
-                if let data = item.artwork, let image = NSImage(data: data) {
-                    Image(nsImage: image).resizable().scaledToFit()
-                        .frame(width: 20, height: 20)
-                        .clipShape(RoundedRectangle(cornerRadius: 4))
+                if settings.notchInfo == .title {
+                    Text(item.title).lineLimit(1).truncationMode(.tail)
+                        .padding(.horizontal, 8)
                 } else {
-                    symbol(item)
+                    Color.clear
                 }
             }
-            .frame(width: wing)
-            Color.clear.frame(width: state.barWidth)
-            Text(item.title).lineLimit(1).truncationMode(.tail)
-                .padding(.horizontal, 8)
-                .frame(width: wing, alignment: .leading)
+            .frame(width: wing, alignment: .leading)
         }
         .font(.system(size: 12, weight: .medium))
     }

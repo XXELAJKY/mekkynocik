@@ -44,6 +44,11 @@ public struct NowPlaying: Equatable {
         }
     }
 
+    /// A site installed as its own app from Safari or Chrome, for example YouTube.
+    public var isWebApp: Bool {
+        bundle.hasPrefix("com.apple.Safari.WebApp") || bundle.hasPrefix("com.google.Chrome.app.")
+    }
+
     /// Estimated position in seconds at the given moment.
     public func position(at now: Date) -> Double {
         var value = elapsed

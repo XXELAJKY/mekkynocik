@@ -21,6 +21,13 @@ final class NowPlayingTests: XCTestCase {
         XCTAssertFalse(item.isSpeech)
     }
 
+    func testRecognisesWebApps() throws {
+        let item = try XCTUnwrap(parse(#"{"type":"data","payload":{"title":"Video","bundleIdentifier":"com.google.Chrome.app.example","playing":true}}"#) ?? nil)
+        XCTAssertTrue(item.isWebApp)
+        let browser = try XCTUnwrap(parse(#"{"type":"data","payload":{"title":"Video","bundleIdentifier":"com.google.Chrome","playing":true}}"#) ?? nil)
+        XCTAssertFalse(browser.isWebApp)
+    }
+
     func testNothingPlayingAndGarbage() {
         let empty = parse(#"{"type":"data","payload":{}}"#)
         XCTAssertNotNil(empty)

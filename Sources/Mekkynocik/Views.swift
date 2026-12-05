@@ -368,7 +368,15 @@ struct SettingsView: View {
             toggle("Diktovanie", $settings.dictationOn)
             toggle("Svetelné efekty", $settings.glowOn)
             if settings.musicOn {
-                toggle("Názov v notchi", $settings.titleOn)
+                CardRow(divider: true) {
+                    Text("V notchi pri hraní")
+                    Spacer()
+                    Picker("V notchi pri hraní", selection: $settings.notchInfo) {
+                        ForEach(NotchInfo.allCases) { Text($0.label).tag($0) }
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                }
             }
         }
     }

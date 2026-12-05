@@ -74,7 +74,7 @@ final class PanelController {
             .store(in: &cancellables)
 
         media.$current.map { $0?.playing == true }.removeDuplicates()
-            .combineLatest(settings.$titleOn.removeDuplicates())
+            .combineLatest(settings.$notchInfo.removeDuplicates())
             .dropFirst().receive(on: RunLoop.main)
             .sink { [weak self] _ in self?.layout() }
             .store(in: &cancellables)
@@ -143,8 +143,16 @@ final class PanelController {
         let margin = Self.glowMargin
         // Beside a real notch there is a wing on each side; otherwise the bar just gets wider.
         // The area that opens the panel (barRect) stays the same, so menus are not affected.
-        let titled = settings.titleOn && media.current?.playing == true
-        state.titleWidth = titled ? (state.style == .notch ? barWidth + 2 * 150 : max(barWidth, 340)) : nil
+        let playing = media.current?.playing == true
+        switch settings.notchInfo {
+        case .title where playing:
+            state.titleWidth = state.style == .notch ? barWidth + 2 * 150 : max(barWidth, 340)
+        case .icon where playing:
+            // Beside a real notch the icon needs a small wing; elsewhere it fits inside the bar.
+            state.titleWidth = state.style == .notch ? barWidth + 2 * 36 : barWidth
+        default:
+            state.titleWidth = nil
+        }
         let shownWidth = state.titleWidth ?? barWidth
         let target: NSRect
         if state.expanded {

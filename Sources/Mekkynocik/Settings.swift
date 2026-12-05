@@ -20,6 +20,19 @@ enum Theme: String, CaseIterable, Identifiable {
     }
 }
 
+/// What the closed notch shows while something is playing.
+enum NotchInfo: String, CaseIterable, Identifiable {
+    case title, icon, off
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .title: return "Ikonka a názov"
+        case .icon: return "Len ikonka"
+        case .off: return "Nič"
+        }
+    }
+}
+
 @MainActor
 final class Settings: ObservableObject {
     private let defaults = UserDefaults.standard
@@ -42,7 +55,7 @@ final class Settings: ObservableObject {
     /// Raw value of the tab shown on opening, or "" for the last used one.
     @Published var startTab: String { didSet { defaults.set(startTab, forKey: "startTab") } }
 
-    @Published var titleOn: Bool { didSet { defaults.set(titleOn, forKey: "titleOn") } }
+    @Published var notchInfo: NotchInfo { didSet { defaults.set(notchInfo.rawValue, forKey: "notchInfo") } }
 
     init() {
         defaults.register(defaults: ["theme": Theme.light.rawValue, "opacity": 40.0, "simulatedNotch": true,
@@ -57,7 +70,9 @@ final class Settings: ObservableObject {
         glowOn = defaults.bool(forKey: "glowOn")
         agentsOn = defaults.bool(forKey: "agentsOn")
         dictationOn = defaults.bool(forKey: "dictationOn")
-        titleOn = defaults.bool(forKey: "titleOn")
+        // Older versions had only an on/off switch; keep "off" if it was chosen.
+        notchInfo = NotchInfo(rawValue: defaults.string(forKey: "notchInfo") ?? "")
+            ?? (defaults.bool(forKey: "titleOn") ? .title : .off)
         startTab = defaults.string(forKey: "startTab") ?? ""
     }
 }
