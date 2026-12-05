@@ -32,6 +32,7 @@ final class ClipboardStore: ObservableObject {
         let board = NSPasteboard.general
         guard board.changeCount != lastChange else { return }
         lastChange = board.changeCount
+        guard settings.clipboardOn || settings.screenshotsOn else { return }
         let types = (board.types ?? []).map(\.rawValue)
         guard !ClipboardHistory.isPrivate(types: types) else { return }
         if ClipboardHistory.isImageOnly(types: types) {

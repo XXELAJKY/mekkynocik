@@ -10,6 +10,20 @@ enum Tab: String, CaseIterable, Identifiable {
     case clipboard = "Schránka"
     case settings = "Nastavenia"
     var id: String { rawValue }
+
+    /// Switched-off features have no tab.
+    @MainActor static func visible(_ settings: Settings) -> [Tab] {
+        allCases.filter {
+            switch $0 {
+            case .screenshots: return settings.screenshotsOn
+            case .music: return settings.musicOn
+            case .agents: return settings.agentsOn
+            case .dictation: return settings.dictationOn
+            case .clipboard: return settings.clipboardOn
+            case .settings: return true
+            }
+        }
+    }
 }
 
 struct VisualEffect: NSViewRepresentable {
@@ -49,13 +63,26 @@ struct RootView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .onAppear { selectStartTab() }
+        .onChange(of: state.expanded) { _, open in
+            if open { selectStartTab() }
+        }
+    }
+
+    private func selectStartTab() {
+        let visible = Tab.visible(settings)
+        if let start = Tab(rawValue: settings.startTab), visible.contains(start) {
+            tab = start
+        } else if !visible.contains(tab) {
+            tab = visible[0]
+        }
     }
 
     private var expanded: some View {
         let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
         let canvas = VStack(spacing: 10) {
             Picker("Záložka", selection: $tab) {
-                ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
+                ForEach(Tab.visible(settings)) { Text($0.rawValue).tag($0) }
             }
             .pickerStyle(.segmented)
             .labelsHidden()
@@ -277,6 +304,11 @@ struct SettingsView: View {
                 }
                 .pickerStyle(.segmented)
             }
+            Picker("Po otvorení ukázať", selection: $settings.startTab) {
+                Text("Naposledy použitú").tag("")
+                ForEach(Tab.visible(settings).filter { $0 != .settings }) { Text($0.rawValue).tag($0.rawValue) }
+            }
+            Text("Funkcie (vypnutá zmizne z panela a nebeží)").font(.headline)
             Toggle("Screenshoty", isOn: $settings.screenshotsOn)
             Toggle("História schránky", isOn: $settings.clipboardOn)
             Toggle("Hudba", isOn: $settings.musicOn)

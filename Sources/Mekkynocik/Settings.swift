@@ -39,6 +39,9 @@ final class Settings: ObservableObject {
 
     @Published var dictationOn: Bool { didSet { defaults.set(dictationOn, forKey: "dictationOn") } }
 
+    /// Raw value of the tab shown on opening, or "" for the last used one.
+    @Published var startTab: String { didSet { defaults.set(startTab, forKey: "startTab") } }
+
     init() {
         defaults.register(defaults: ["theme": Theme.light.rawValue, "opacity": 40.0, "simulatedNotch": true,
                                      "screenshotsOn": true, "clipboardOn": true,
@@ -52,5 +55,6 @@ final class Settings: ObservableObject {
         glowOn = defaults.bool(forKey: "glowOn")
         agentsOn = defaults.bool(forKey: "agentsOn")
         dictationOn = defaults.bool(forKey: "dictationOn")
+        startTab = defaults.string(forKey: "startTab") ?? ""
     }
 }

@@ -1,6 +1,7 @@
 import AppKit
 import ApplicationServices
 import AVFoundation
+import Combine
 import NotchCore
 import WhisperKit
 
@@ -24,6 +25,7 @@ final class DictationStore: ObservableObject {
     private var monitors: [Any] = []
     private var holdWork: DispatchWorkItem?
     private var typeResult = true
+    private var cancellable: AnyCancellable?
     private let audioFile = FileManager.default.temporaryDirectory.appendingPathComponent("mekkynocik-dictation.wav")
     private let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("Mekkynocik/models", isDirectory: true)
@@ -31,9 +33,27 @@ final class DictationStore: ObservableObject {
     init(settings: Settings) {
         self.settings = settings
         installKeyMonitors()
-        if settings.dictationOn, savedModelFolder != nil {
+        // Also runs once now; switching off frees the model from memory.
+        cancellable = settings.$dictationOn.removeDuplicates().sink { [weak self] on in
+            if on { self?.enable() } else { self?.disable() }
+        }
+    }
+
+    private func enable() {
+        if phase == .noModel, savedModelFolder != nil {
+            phase = .loading
             Task { await load() }
         }
+    }
+
+    private func disable() {
+        holdWork?.cancel()
+        recorder?.stop()
+        recorder = nil
+        try? FileManager.default.removeItem(at: audioFile)
+        whisper = nil
+        // A running download or load finishes on its own and checks the setting.
+        if phase == .ready || phase == .recording || phase == .transcribing { phase = .noModel }
     }
 
     private var savedModelFolder: String? {
@@ -73,9 +93,14 @@ final class DictationStore: ObservableObject {
         guard let folder = savedModelFolder else { return }
         phase = .loading
         do {
-            whisper = try await WhisperKit(WhisperKitConfig(downloadBase: base, modelFolder: folder,
-                                                            tokenizerFolder: base, verbose: false,
-                                                            load: true, download: false))
+            let loaded = try await WhisperKit(WhisperKitConfig(downloadBase: base, modelFolder: folder,
+                                                               tokenizerFolder: base, verbose: false,
+                                                               load: true, download: false))
+            guard settings.dictationOn else {
+                phase = .noModel
+                return
+            }
+            whisper = loaded
             phase = .ready
         } catch {
             phase = .noModel
@@ -176,12 +201,13 @@ final class DictationStore: ObservableObject {
         Task {
             defer {
                 try? FileManager.default.removeItem(at: audioFile)
-                phase = .ready
+                phase = settings.dictationOn && self.whisper != nil ? .ready : .noModel
             }
             do {
                 let options = DecodingOptions(task: .transcribe, language: "sk", detectLanguage: false)
                 let results = try await whisper.transcribe(audioPath: audioFile.path, decodeOptions: options)
                 let text = DictationText.clean(results.map { $0.text }.joined(separator: " "))
+                guard settings.dictationOn else { return }
                 lastText = text
                 if text.isEmpty {
                     message = "Nerozumel som, skús znova."
