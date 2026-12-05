@@ -25,7 +25,7 @@ final class Settings: ObservableObject {
     private let defaults = UserDefaults.standard
 
     @Published var theme: Theme { didSet { defaults.set(theme.rawValue, forKey: "theme") } }
-    /// Panel opacity in percent, 40...100.
+    /// Panel opacity in percent, 10...100.
     @Published var opacity: Double { didSet { defaults.set(opacity, forKey: "opacity") } }
     /// On a Mac without a notch: draw a simulated notch (true) or a floating pill (false).
     @Published var simulatedNotch: Bool { didSet { defaults.set(simulatedNotch, forKey: "simulatedNotch") } }
@@ -33,10 +33,10 @@ final class Settings: ObservableObject {
     @Published var clipboardOn: Bool { didSet { defaults.set(clipboardOn, forKey: "clipboardOn") } }
 
     init() {
-        defaults.register(defaults: ["theme": Theme.light.rawValue, "opacity": 75.0, "simulatedNotch": true,
+        defaults.register(defaults: ["theme": Theme.light.rawValue, "opacity": 40.0, "simulatedNotch": true,
                                      "screenshotsOn": true, "clipboardOn": true])
         theme = Theme(rawValue: defaults.string(forKey: "theme") ?? "") ?? .light
-        opacity = min(100, max(40, defaults.double(forKey: "opacity")))
+        opacity = min(100, max(10, defaults.double(forKey: "opacity")))
         simulatedNotch = defaults.bool(forKey: "simulatedNotch")
         screenshotsOn = defaults.bool(forKey: "screenshotsOn")
         clipboardOn = defaults.bool(forKey: "clipboardOn")

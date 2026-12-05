@@ -10,14 +10,20 @@ enum Tab: String, CaseIterable, Identifiable {
 }
 
 struct VisualEffect: NSViewRepresentable {
+    /// 0...1, how strongly the blurred background layer is drawn.
+    let strength: Double
+
     func makeNSView(context: Context) -> NSVisualEffectView {
         let view = NSVisualEffectView()
-        view.material = .hudWindow
+        view.material = .fullScreenUI
         view.blendingMode = .behindWindow
         view.state = .active
+        view.alphaValue = strength
         return view
     }
-    func updateNSView(_ nsView: NSVisualEffectView, context: Context) {}
+    func updateNSView(_ nsView: NSVisualEffectView, context: Context) {
+        nsView.alphaValue = strength
+    }
 }
 
 struct RootView: View {
@@ -74,7 +80,7 @@ struct RootView: View {
         }
         .background {
             ZStack {
-                VisualEffect()
+                VisualEffect(strength: 0.35 + 0.65 * settings.opacity / 100)
                 Color(nsColor: .windowBackgroundColor).opacity(settings.opacity / 100)
             }
             .clipShape(shape)
@@ -188,7 +194,7 @@ struct SettingsView: View {
             .pickerStyle(.segmented)
             HStack {
                 Text("Nepriehľadnosť panela")
-                Slider(value: $settings.opacity, in: 40...100, step: 5)
+                Slider(value: $settings.opacity, in: 10...100, step: 5)
                 Text("\(Int(settings.opacity)) %").monospacedDigit()
             }
             if !hasNotch {
