@@ -55,12 +55,18 @@ final class Settings: ObservableObject {
     /// Raw value of the tab shown on opening, or "" for the last used one.
     @Published var startTab: String { didSet { defaults.set(startTab, forKey: "startTab") } }
 
+    /// Light switched on by hand, independent of the automatic effects.
+    @Published var lightOn: Bool { didSet { defaults.set(lightOn, forKey: "lightOn") } }
+    /// Hue 0...1 of the manual light; a negative value means warm white.
+    @Published var lightHue: Double { didSet { defaults.set(lightHue, forKey: "lightHue") } }
+
     @Published var notchInfo: NotchInfo { didSet { defaults.set(notchInfo.rawValue, forKey: "notchInfo") } }
 
     init() {
         defaults.register(defaults: ["theme": Theme.light.rawValue, "opacity": 40.0, "simulatedNotch": true,
                                      "screenshotsOn": true, "clipboardOn": true,
-                                     "musicOn": true, "glowOn": true, "agentsOn": true, "dictationOn": true, "titleOn": true])
+                                     "musicOn": true, "glowOn": true, "agentsOn": true, "dictationOn": true, "titleOn": true,
+                                     "lightOn": false, "lightHue": 0.6])
         theme = Theme(rawValue: defaults.string(forKey: "theme") ?? "") ?? .light
         opacity = min(100, max(10, defaults.double(forKey: "opacity")))
         simulatedNotch = defaults.bool(forKey: "simulatedNotch")
@@ -70,6 +76,8 @@ final class Settings: ObservableObject {
         glowOn = defaults.bool(forKey: "glowOn")
         agentsOn = defaults.bool(forKey: "agentsOn")
         dictationOn = defaults.bool(forKey: "dictationOn")
+        lightOn = defaults.bool(forKey: "lightOn")
+        lightHue = min(1, defaults.double(forKey: "lightHue"))
         // Older versions had only an on/off switch; keep "off" if it was chosen.
         notchInfo = NotchInfo(rawValue: defaults.string(forKey: "notchInfo") ?? "")
             ?? (defaults.bool(forKey: "titleOn") ? .title : .off)

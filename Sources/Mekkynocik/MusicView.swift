@@ -124,6 +124,8 @@ struct BarView: View {
     private var glow: Color? {
         // A red glow always shows that the microphone is on.
         if dictation.phase == .recording { return .red }
+        // The light chosen by hand wins over the automatic colours.
+        if settings.lightOn { return LightColor.color(settings.lightHue) }
         guard settings.glowOn else { return nil }
         if agents.summary != .idle { return agents.summary.color }
         guard let item = media.current, item.playing else { return nil }

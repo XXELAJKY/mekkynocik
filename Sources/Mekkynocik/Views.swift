@@ -310,6 +310,7 @@ struct SettingsView: View {
             FittingScroll(maxHeight: 420) {
                 VStack(spacing: 8) {
                     appearance
+                    LightCard(settings: settings)
                     features
                     actions
                 }
@@ -366,7 +367,7 @@ struct SettingsView: View {
             toggle("Hudba", $settings.musicOn)
             toggle("AI agenti", $settings.agentsOn)
             toggle("Diktovanie", $settings.dictationOn)
-            toggle("Svetelné efekty", $settings.glowOn)
+            toggle("Automatické efekty", $settings.glowOn)
             if settings.musicOn {
                 CardRow(divider: true) {
                     Text("V notchi pri hraní")
