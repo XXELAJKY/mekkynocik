@@ -146,7 +146,8 @@ struct RootView: View {
             case .weather: WeatherView(store: weather, settings: settings) { tab = .calendar }
             case .calendar: CalendarView(store: calendarStore, settings: settings)
             case .settings: SettingsView(settings: settings, clipboard: clipboard, screenshots: screenshots,
-                                         weather: weather, hasNotch: state.style == .notch)
+                                         weather: weather, media: media, agents: agents,
+                                         dictation: dictation, hasNotch: state.style == .notch)
             }
 
             Button("Ukončiť appku") { NSApplication.shared.terminate(nil) }
@@ -330,6 +331,9 @@ struct SettingsView: View {
     let clipboard: ClipboardStore
     let screenshots: ScreenshotStore
     let weather: WeatherStore
+    let media: MediaStore
+    let agents: AgentStore
+    let dictation: DictationStore
     let hasNotch: Bool
     @State private var confirmWipe = false
 
@@ -339,7 +343,7 @@ struct SettingsView: View {
             FittingScroll(maxHeight: 420) {
                 VStack(spacing: 8) {
                     appearance
-                    LightCard(settings: settings)
+                    LightCard(settings: settings, media: media, agents: agents, dictation: dictation)
                     features
                     if settings.weatherOn { WeatherCard(settings: settings, store: weather) }
                     if settings.calendarOn { CalendarCard(settings: settings) }

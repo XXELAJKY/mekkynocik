@@ -203,11 +203,7 @@ struct BarView: View {
 
     /// Only the music glow pulses; agents, the microphone and the light chosen by hand stay steady.
     private var pulsing: Bool {
-        guard settings.pulseOn, settings.pulseStrength > 0, settings.glowOn, !settings.lightOn,
-              dictation.phase != .recording, agents.summary == .idle,
-              !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
-              let item = media.current else { return false }
-        return item.playing
+        pulseBlocker(settings: settings, media: media, agents: agents, dictation: dictation) == nil
     }
 
     @ViewBuilder private func layers<S: Shape>(_ shape: S, _ glow: Color, level: Double) -> some View {

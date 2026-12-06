@@ -16,6 +16,9 @@ enum LightColor {
 /// Switch and colour choice of the manual light. No system colour panel, it would close ours.
 struct LightCard: View {
     @ObservedObject var settings: Settings
+    @ObservedObject var media: MediaStore
+    @ObservedObject var agents: AgentStore
+    @ObservedObject var dictation: DictationStore
 
     var body: some View {
         Card {
@@ -62,6 +65,12 @@ struct LightCard: View {
                     .toggleStyle(.switch)
                     .controlSize(.mini)
                     .labelsHidden()
+            }
+            CardRow(divider: true) {
+                let reason = pulseBlocker(settings: settings, media: media, agents: agents, dictation: dictation)
+                Text(reason.map { "Teraz nepulzuje: \($0)" } ?? "Teraz pulzuje.")
+                    .font(.system(size: 11)).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if settings.pulseOn {
                 CardRow(divider: true) {
