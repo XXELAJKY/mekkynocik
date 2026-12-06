@@ -16,9 +16,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         clipboard.onImage = { [weak screenshots] data in screenshots?.addFromClipboard(data) }
         let media = MediaStore(settings: settings)
         self.media = media
+        let weather = WeatherStore(settings: settings)
+        let calendar = CalendarStore(settings: settings)
+        installEditMenu()
         controller = PanelController(settings: settings, clipboard: clipboard, screenshots: screenshots, media: media,
                                      agents: AgentStore(settings: settings),
-                                     dictation: DictationStore(settings: settings))
+                                     dictation: DictationStore(settings: settings),
+                                     weather: weather, calendar: calendar)
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.image = NSImage(systemSymbolName: "rectangle.topthird.inset.filled",
@@ -35,6 +39,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(NSMenuItem(title: "Ukončiť", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         item.menu = menu
         statusItem = item
+    }
+
+    /// Without a main menu, copy and paste do not work in text fields.
+    private func installEditMenu() {
+        let main = NSMenu()
+        let appItem = NSMenuItem()
+        main.addItem(appItem)
+        let editItem = NSMenuItem(title: "Upraviť", action: nil, keyEquivalent: "")
+        let edit = NSMenu(title: "Upraviť")
+        edit.addItem(withTitle: "Vystrihnúť", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: "Kopírovať", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "Vložiť", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "Označiť všetko", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        editItem.submenu = edit
+        main.addItem(editItem)
+        NSApp.mainMenu = main
     }
 
     func applicationWillTerminate(_ notification: Notification) {

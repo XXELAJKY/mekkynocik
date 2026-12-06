@@ -8,6 +8,8 @@ enum Tab: String, CaseIterable, Identifiable {
     case agents = "AI agenti"
     case dictation = "Diktovanie"
     case clipboard = "Schránka"
+    case weather = "Počasie"
+    case calendar = "Kalendár"
     case settings = "Nastavenia"
     var id: String { rawValue }
 
@@ -18,11 +20,22 @@ enum Tab: String, CaseIterable, Identifiable {
         case .agents: return "sparkles"
         case .dictation: return "mic"
         case .clipboard: return "doc.on.clipboard"
+        case .weather: return "cloud.sun"
+        case .calendar: return "calendar"
         case .settings: return "gearshape"
         }
     }
 
     /// Switched-off features have no tab.
+    /// Width of the opened panel; the weather and the calendar need room.
+    var width: CGFloat {
+        switch self {
+        case .weather: return 700
+        case .calendar: return 920
+        default: return 330
+        }
+    }
+
     @MainActor static func visible(_ settings: Settings) -> [Tab] {
         allCases.filter {
             switch $0 {
@@ -31,6 +44,8 @@ enum Tab: String, CaseIterable, Identifiable {
             case .agents: return settings.agentsOn
             case .dictation: return settings.dictationOn
             case .clipboard: return settings.clipboardOn
+            case .weather: return settings.weatherOn
+            case .calendar: return settings.calendarOn
             case .settings: return true
             }
         }
@@ -62,6 +77,8 @@ struct RootView: View {
     let media: MediaStore
     let agents: AgentStore
     let dictation: DictationStore
+    let weather: WeatherStore
+    let calendarStore: CalendarStore
     @State private var tab = Tab.screenshots
 
     var body: some View {
@@ -79,6 +96,7 @@ struct RootView: View {
         .onChange(of: state.expanded) { _, open in
             if open { selectStartTab() }
         }
+        .onChange(of: tab) { _, new in state.canvasWidth = new.width }
     }
 
     private func selectStartTab() {
@@ -88,6 +106,7 @@ struct RootView: View {
         } else if !visible.contains(tab) {
             tab = visible[0]
         }
+        state.canvasWidth = tab.width
     }
 
     private var tabBar: some View {
@@ -124,7 +143,10 @@ struct RootView: View {
             case .agents: AgentsView(store: agents, settings: settings)
             case .dictation: DictationView(store: dictation, settings: settings)
             case .clipboard: ClipboardView(store: clipboard, settings: settings, screenshots: screenshots)
-            case .settings: SettingsView(settings: settings, clipboard: clipboard, screenshots: screenshots, hasNotch: state.style == .notch)
+            case .weather: WeatherView(store: weather, settings: settings) { tab = .calendar }
+            case .calendar: CalendarView(store: calendarStore, settings: settings)
+            case .settings: SettingsView(settings: settings, clipboard: clipboard, screenshots: screenshots,
+                                         weather: weather, hasNotch: state.style == .notch)
             }
 
             Button("Ukončiť appku") { NSApplication.shared.terminate(nil) }
@@ -136,7 +158,7 @@ struct RootView: View {
         .font(.system(size: 13))
         .controlSize(.small)
         .padding(8)
-        .frame(width: PanelController.canvasWidth)
+        .frame(width: tab.width)
         // The canvas takes the height of its content; the window follows it.
         .fixedSize(horizontal: false, vertical: true)
         .background {
@@ -307,6 +329,7 @@ struct SettingsView: View {
     @ObservedObject var settings: Settings
     let clipboard: ClipboardStore
     let screenshots: ScreenshotStore
+    let weather: WeatherStore
     let hasNotch: Bool
     @State private var confirmWipe = false
 
@@ -318,6 +341,8 @@ struct SettingsView: View {
                     appearance
                     LightCard(settings: settings)
                     features
+                    if settings.weatherOn { WeatherCard(settings: settings, store: weather) }
+                    if settings.calendarOn { CalendarCard(settings: settings) }
                     LoginCard()
                     actions
                 }
@@ -374,6 +399,8 @@ struct SettingsView: View {
             toggle("Hudba", $settings.musicOn)
             toggle("AI agenti", $settings.agentsOn)
             toggle("Diktovanie", $settings.dictationOn)
+            toggle("Počasie", $settings.weatherOn)
+            toggle("Kalendár", $settings.calendarOn)
             toggle("Automatické efekty", $settings.glowOn)
             if settings.musicOn {
                 CardRow(divider: true) {

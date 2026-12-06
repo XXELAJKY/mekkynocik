@@ -21,6 +21,8 @@ final class PanelState: ObservableObject {
     @Published var titleWidth: CGFloat?
     /// Measured height of the opened canvas, which depends on the tab.
     @Published var canvasHeight: CGFloat = 240
+    /// Width of the opened canvas, which depends on the tab.
+    @Published var canvasWidth: CGFloat = 330
 }
 
 @MainActor
@@ -41,12 +43,11 @@ final class PanelController {
     private static let glowMargin: CGFloat = 20
     /// Space between the notch and the opened canvas.
     static let notchGap: CGFloat = 10
-    static let canvasWidth: CGFloat = 330
     /// Where the panel was before it shrank, so that it does not close under a resting pointer.
     private var keepRect: NSRect?
 
     init(settings: Settings, clipboard: ClipboardStore, screenshots: ScreenshotStore, media: MediaStore,
-         agents: AgentStore, dictation: DictationStore) {
+         agents: AgentStore, dictation: DictationStore, weather: WeatherStore, calendar: CalendarStore) {
         self.settings = settings
         self.media = media
         panel = NotchPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
@@ -61,7 +62,7 @@ final class PanelController {
         panel.hidesOnDeactivate = false
 
         let root = RootView(state: state, settings: settings, clipboard: clipboard, screenshots: screenshots, media: media, agents: agents,
-                            dictation: dictation)
+                            dictation: dictation, weather: weather, calendarStore: calendar)
         let hosting = NSHostingView(rootView: root)
         hosting.sizingOptions = []
         panel.contentView = hosting
@@ -83,6 +84,13 @@ final class PanelController {
             .combineLatest(settings.$notchInfo.removeDuplicates())
             .dropFirst().receive(on: RunLoop.main)
             .sink { [weak self] _ in self?.layout() }
+            .store(in: &cancellables)
+
+        state.$canvasWidth.removeDuplicates()
+            .dropFirst().receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                if self?.state.expanded == true { self?.layout() }
+            }
             .store(in: &cancellables)
 
         state.$canvasHeight.removeDuplicates()
@@ -163,7 +171,7 @@ final class PanelController {
         let shownWidth = state.titleWidth ?? barWidth
         let target: NSRect
         if state.expanded {
-            let size = NSSize(width: Self.canvasWidth, height: state.canvasHeight.rounded(.up) + strip)
+            let size = NSSize(width: min(state.canvasWidth, frame.width - 40), height: state.canvasHeight.rounded(.up) + strip)
             target = NSRect(x: frame.midX - size.width / 2, y: top - size.height, width: size.width, height: size.height)
         } else {
             // The floating pill also needs room for the glow above it.

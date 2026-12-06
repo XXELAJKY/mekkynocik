@@ -29,8 +29,15 @@ rozhranie macOS, takže ho budúca aktualizácia systému môže znefunkčniť.
 - model Whisper (cca 630 MB) sa stiahne až po kliknutí, hlas sa neposiela po sieti
 - používa [WhisperKit](https://github.com/argmaxinc/argmax-oss-swift) (MIT)
 
+## Počasie a kalendár (0.12.0)
+- **Počasie**: dnešný dátum s mestom a menami, ktoré majú meniny, aktuálne počasie, 7 hodín dopredu a 5 dní pod sebou; klik na dátum otvorí kalendár
+- mesto sa vyberie v Nastaveniach vyhľadaním, alebo podľa polohy Macu (predvolene Bratislava)
+- **Kalendár**: mesiac v strede, stretnutia vybraného a nasledujúceho dňa po stranách; stretnutia s odkazom (Teams, Zoom, Meet, Webex) majú tlačidlo na pripojenie, Teams sa otvorí v appke; klik na stretnutie ukáže detail
+- kalendáre sa pridávajú ako ICS adresa (publikovaný kalendár z Outlooku, Google a pod.) v Nastaveniach, appka z nich len číta; opakované stretnutia sa rozbaľujú
+- panel je pri týchto záložkách širší, každá záložka sa dá vypnúť
+
 ## Panel a osvetlenie
-- úzky panel (330 bodov), výška podľa záložky; naspodku každej záložky sa dá appka ukončiť
+- panel (330 bodov, pri počasí a kalendári širší), výška podľa záložky; naspodku každej záložky sa dá appka ukončiť
 - automatické farby podľa hudby a stavu agentov
 - ručné osvetlenie s deviatimi farbami a vlastným odtieňom, zapína sa v nastaveniach alebo z ikonky v hornej lište
 - pri hraní žiara okolo notchu jemne a nepravidelne pulzuje (nesleduje skutočný zvuk, dá sa vypnúť a nastaviť jej sila); horný pás je pevný
@@ -44,9 +51,13 @@ rozhranie macOS, takže ho budúca aktualizácia systému môže znefunkčniť.
    Nastaveniach systému → Súkromie a bezpečnosť → **Aj tak otvoriť**.
 
 ## Súkromie
-Appka neposiela tvoje údaje po sieti (sieť používa len na stiahnutie modelu reči). História schránky je nešifrovaný súbor v
+Appka neposiela tvoje údaje po sieti. Sieť používa na stiahnutie modelu reči, na predpoveď počasia (na Open-Meteo sa posielajú len súradnice mesta, nič iné) a na načítanie tvojich ICS kalendárov z adries, ktoré zadáš. Tie adresy sú súkromné a ukladajú sa nešifrované v nastaveniach appky na tvojom Macu, nikdy nie na GitHube. Pri „podľa polohy“ sa názov mesta zistí cez službu Apple. História schránky je nešifrovaný súbor v
 `~/Library/Application Support/Mekkynocik/`. Obsah, ktorý iná appka označí ako
 súkromný (napr. správcovia hesiel), sa neukladá. Neoznačené heslo sa uložiť môže.
+
+## Zdroje údajov
+- Predpoveď: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0)
+- Kalendár mien: [slovak-name-days](https://github.com/jozefgrencik/slovak-name-days) (MIT), podľa oficiálneho kalendára
 
 ## Zostavenie u seba
 `swift test` a `./scripts/build-app.sh`

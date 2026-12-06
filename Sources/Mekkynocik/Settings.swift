@@ -46,6 +46,13 @@ enum LightArea: String, CaseIterable, Identifiable {
     }
 }
 
+/// A calendar given by its iCal (ICS) address. The address is private, it stays only in this Mac's settings.
+struct CalendarSource: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var name: String
+    var url: String
+}
+
 @MainActor
 final class Settings: ObservableObject {
     private let defaults = UserDefaults.standard
@@ -80,6 +87,17 @@ final class Settings: ObservableObject {
 
     @Published var lightArea: LightArea { didSet { defaults.set(lightArea.rawValue, forKey: "lightArea") } }
 
+    @Published var weatherOn: Bool { didSet { defaults.set(weatherOn, forKey: "weatherOn") } }
+    @Published var calendarOn: Bool { didSet { defaults.set(calendarOn, forKey: "calendarOn") } }
+    /// Take the place of the forecast from the Mac's location instead of the chosen city.
+    @Published var weatherByLocation: Bool { didSet { defaults.set(weatherByLocation, forKey: "weatherByLocation") } }
+    @Published var weatherCity: String { didSet { defaults.set(weatherCity, forKey: "weatherCity") } }
+    @Published var weatherLat: Double { didSet { defaults.set(weatherLat, forKey: "weatherLat") } }
+    @Published var weatherLon: Double { didSet { defaults.set(weatherLon, forKey: "weatherLon") } }
+    @Published var calendars: [CalendarSource] {
+        didSet { defaults.set(try? JSONEncoder().encode(calendars), forKey: "calendarSources") }
+    }
+
     @Published var notchInfo: NotchInfo { didSet { defaults.set(notchInfo.rawValue, forKey: "notchInfo") } }
 
     init() {
@@ -87,7 +105,9 @@ final class Settings: ObservableObject {
                                      "screenshotsOn": true, "clipboardOn": true,
                                      "musicOn": true, "glowOn": true, "agentsOn": true, "dictationOn": true, "titleOn": true,
                                      "lightOn": false, "lightHue": 0.6,
-                                     "pulseOn": true, "pulseStrength": 0.5])
+                                     "pulseOn": true, "pulseStrength": 0.5,
+                                     "weatherOn": true, "calendarOn": true, "weatherByLocation": false,
+                                     "weatherCity": "Bratislava", "weatherLat": 48.1486, "weatherLon": 17.1077])
         theme = Theme(rawValue: defaults.string(forKey: "theme") ?? "") ?? .light
         opacity = min(100, max(10, defaults.double(forKey: "opacity")))
         simulatedNotch = defaults.bool(forKey: "simulatedNotch")
@@ -106,5 +126,13 @@ final class Settings: ObservableObject {
         notchInfo = NotchInfo(rawValue: defaults.string(forKey: "notchInfo") ?? "")
             ?? (defaults.bool(forKey: "titleOn") ? .title : .off)
         startTab = defaults.string(forKey: "startTab") ?? ""
+        weatherOn = defaults.bool(forKey: "weatherOn")
+        calendarOn = defaults.bool(forKey: "calendarOn")
+        weatherByLocation = defaults.bool(forKey: "weatherByLocation")
+        weatherCity = defaults.string(forKey: "weatherCity") ?? "Bratislava"
+        weatherLat = defaults.double(forKey: "weatherLat")
+        weatherLon = defaults.double(forKey: "weatherLon")
+        calendars = (defaults.data(forKey: "calendarSources")
+            .flatMap { try? JSONDecoder().decode([CalendarSource].self, from: $0) }) ?? []
     }
 }

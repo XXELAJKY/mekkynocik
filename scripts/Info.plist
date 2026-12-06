@@ -6,12 +6,14 @@
   <key>CFBundleIdentifier</key><string>app.mekkynocik</string>
   <key>CFBundleExecutable</key><string>Mekkynocik</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>0.11.0</string>
+  <key>CFBundleShortVersionString</key><string>0.12.0</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleVersion</key><string>1</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
   <key>NSMicrophoneUsageDescription</key><string>Diktovanie: hlas sa spracúva len v tomto Macu.</string>
+  <key>NSLocationWhenInUseUsageDescription</key><string>Predpoveď počasia pre miesto, kde sa nachádzaš. Súradnice sa nikam neukladajú.</string>
+  <key>NSLocationUsageDescription</key><string>Predpoveď počasia pre miesto, kde sa nachádzaš. Súradnice sa nikam neukladajú.</string>
   <key>NSDesktopFolderUsageDescription</key><string>Zobrazenie najnovších screenshotov z plochy.</string>
   <key>NSDocumentsFolderUsageDescription</key><string>Zobrazenie screenshotov, ak ich ukladáš do Dokumentov.</string>
   <key>NSDownloadsFolderUsageDescription</key><string>Zobrazenie screenshotov, ak ich ukladáš do Stiahnutých.</string>
