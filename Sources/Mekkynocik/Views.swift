@@ -173,7 +173,7 @@ struct RootView: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { state.canvasHeight = $0 }
 
         return VStack(spacing: PanelController.notchGap) {
-            if state.style != .floating {
+            if state.style != .floating && state.style != .hidden {
                 BarView(state: state, settings: settings, media: media, agents: agents, dictation: dictation)
             }
             canvas
@@ -375,9 +375,10 @@ struct SettingsView: View {
                 CardRow(divider: true) {
                     Text("Bez notchu")
                     Spacer()
-                    Picker("Mac bez notchu", selection: $settings.simulatedNotch) {
-                        Text("Umelý notch").tag(true)
-                        Text("Plávajúci panel").tag(false)
+                    Picker("Mac bez notchu", selection: barChoice) {
+                        Text("Umelý notch").tag(0)
+                        Text("Plávajúci panel").tag(1)
+                        Text("Žiadny, otvára sa z horného okraja").tag(2)
                     }
                     .labelsHidden()
                     .fixedSize()
@@ -394,6 +395,15 @@ struct SettingsView: View {
                 .fixedSize()
             }
         }
+    }
+
+    /// 0 simulated notch, 1 floating pill, 2 no bar at all.
+    private var barChoice: Binding<Int> {
+        Binding(get: { settings.barHidden ? 2 : (settings.simulatedNotch ? 0 : 1) },
+                set: { value in
+                    settings.barHidden = value == 2
+                    if value != 2 { settings.simulatedNotch = value == 0 }
+                })
     }
 
     private var features: some View {

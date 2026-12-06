@@ -9,7 +9,7 @@ final class NotchPanel: NSPanel {
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
 }
 
-enum BarStyle { case notch, simulated, floating }
+enum BarStyle { case notch, simulated, floating, hidden }
 
 @MainActor
 final class PanelState: ObservableObject {
@@ -70,6 +70,9 @@ final class PanelController {
         settings.$theme.sink { [weak self] theme in self?.panel.appearance = theme.appearance }
             .store(in: &cancellables)
         settings.$lightArea.dropFirst().receive(on: RunLoop.main)
+            .sink { [weak self] _ in self?.layout() }
+            .store(in: &cancellables)
+        settings.$barHidden.dropFirst().receive(on: RunLoop.main)
             .sink { [weak self] _ in self?.layout() }
             .store(in: &cancellables)
         settings.$simulatedNotch.dropFirst().receive(on: RunLoop.main)
@@ -141,6 +144,10 @@ final class PanelController {
             if let left = screen.auxiliaryTopLeftArea, let right = screen.auxiliaryTopRightArea {
                 barWidth = frame.width - left.width - right.width
             }
+        } else if settings.barHidden {
+            state.style = .hidden
+            barHeight = 32
+            top = frame.maxY - menuBar - 8
         } else if settings.simulatedNotch {
             state.style = .simulated
         } else {
@@ -153,8 +160,12 @@ final class PanelController {
         state.barWidth = barWidth
 
         // With a notch, the window keeps a transparent strip beside it and the canvas starts below.
-        let strip = state.style == .floating ? 0 : barHeight + Self.notchGap
+        let strip = state.style == .floating || state.style == .hidden ? 0 : barHeight + Self.notchGap
         barRect = NSRect(x: frame.midX - barWidth / 2, y: top - barHeight, width: barWidth, height: barHeight)
+        // Without a bar, the pointer opens the panel from the middle of the menu bar.
+        if state.style == .hidden {
+            barRect = NSRect(x: frame.midX - barWidth / 2, y: frame.maxY - menuBar, width: barWidth, height: menuBar)
+        }
         let margin = Self.glowMargin
         // Beside a real notch there is a wing on each side; otherwise the bar just gets wider.
         // The area that opens the panel (barRect) stays the same, so menus are not affected.

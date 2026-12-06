@@ -62,6 +62,8 @@ final class Settings: ObservableObject {
     @Published var opacity: Double { didSet { defaults.set(opacity, forKey: "opacity") } }
     /// On a Mac without a notch: draw a simulated notch (true) or a floating pill (false).
     @Published var simulatedNotch: Bool { didSet { defaults.set(simulatedNotch, forKey: "simulatedNotch") } }
+    /// On a Mac without a notch: draw no bar at all; the panel opens from the middle of the menu bar.
+    @Published var barHidden: Bool { didSet { defaults.set(barHidden, forKey: "barHidden") } }
     @Published var screenshotsOn: Bool { didSet { defaults.set(screenshotsOn, forKey: "screenshotsOn") } }
     @Published var clipboardOn: Bool { didSet { defaults.set(clipboardOn, forKey: "clipboardOn") } }
 
@@ -101,7 +103,7 @@ final class Settings: ObservableObject {
     @Published var notchInfo: NotchInfo { didSet { defaults.set(notchInfo.rawValue, forKey: "notchInfo") } }
 
     init() {
-        defaults.register(defaults: ["theme": Theme.light.rawValue, "opacity": 40.0, "simulatedNotch": true,
+        defaults.register(defaults: ["theme": Theme.light.rawValue, "opacity": 40.0, "simulatedNotch": true, "barHidden": false,
                                      "screenshotsOn": true, "clipboardOn": true,
                                      "musicOn": true, "glowOn": true, "agentsOn": true, "dictationOn": true, "titleOn": true,
                                      "lightOn": false, "lightHue": 0.6,
@@ -111,6 +113,7 @@ final class Settings: ObservableObject {
         theme = Theme(rawValue: defaults.string(forKey: "theme") ?? "") ?? .light
         opacity = min(100, max(10, defaults.double(forKey: "opacity")))
         simulatedNotch = defaults.bool(forKey: "simulatedNotch")
+        barHidden = defaults.bool(forKey: "barHidden")
         screenshotsOn = defaults.bool(forKey: "screenshotsOn")
         clipboardOn = defaults.bool(forKey: "clipboardOn")
         musicOn = defaults.bool(forKey: "musicOn")
