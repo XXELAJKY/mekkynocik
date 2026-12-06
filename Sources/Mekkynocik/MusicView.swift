@@ -212,7 +212,7 @@ struct BarView: View {
 
     @ViewBuilder private func layers<S: Shape>(_ shape: S, _ glow: Color, level: Double) -> some View {
         // Small changes only: the window leaves a limited margin for the glow.
-        shape.stroke(glow, lineWidth: 6 + 3 * level).blur(radius: 6 + 3 * level).opacity(0.7 + 0.3 * level)
+        shape.stroke(glow, lineWidth: 5 + 7 * level).blur(radius: 5 + 7 * level).opacity(0.35 + 0.65 * level)
         shape.stroke(glow, lineWidth: 4)
     }
 
@@ -221,7 +221,9 @@ struct BarView: View {
             if let glow {
                 if pulsing {
                     TimelineView(.animation(minimumInterval: 1.0 / 30)) { context in
-                        let level = PulseCurve.level(at: context.date.timeIntervalSinceReferenceDate) * settings.pulseStrength
+                        // The raw curve stays near the middle; stretch it so that the swing is clearly visible.
+                        let raw = PulseCurve.level(at: context.date.timeIntervalSinceReferenceDate)
+                        let level = min(1, max(0, (raw - 0.25) / 0.5)) * settings.pulseStrength
                         layers(shape, glow, level: level)
                     }
                 } else {
