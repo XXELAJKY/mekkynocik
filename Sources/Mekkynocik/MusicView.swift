@@ -201,7 +201,7 @@ struct BarView: View {
         .font(.system(size: 12, weight: .medium))
     }
 
-    /// Only the music glow pulses; agents, the microphone and the light chosen by hand stay steady.
+    /// The glow pulses while something plays, also with the light chosen by hand; agents and the microphone stay steady.
     private var pulsing: Bool {
         pulseBlocker(settings: settings, media: media, agents: agents, dictation: dictation) == nil
     }
@@ -209,7 +209,7 @@ struct BarView: View {
     @ViewBuilder private func layers<S: Shape>(_ shape: S, _ glow: Color, level: Double) -> some View {
         // The window leaves a margin of 40 points around the bar for the glow.
         shape.stroke(glow, lineWidth: 6 + 22 * level).blur(radius: 6 + 18 * level).opacity(0.3 + 0.7 * level)
-        shape.stroke(glow, lineWidth: 4)
+        shape.stroke(glow, lineWidth: 3 + 3 * level).opacity(0.55 + 0.45 * level)
     }
 
     private func decorated<S: Shape>(_ shape: S, fill: AnyShapeStyle) -> some View {
