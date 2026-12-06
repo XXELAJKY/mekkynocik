@@ -127,7 +127,7 @@ struct BarView: View {
 
     var body: some View {
         Group {
-            if state.style == .hidden {
+            if state.style == .hidden || settings.quiet {
                 Color.clear
             } else if state.style == .floating {
                 decorated(Capsule(), fill: AnyShapeStyle(.regularMaterial))

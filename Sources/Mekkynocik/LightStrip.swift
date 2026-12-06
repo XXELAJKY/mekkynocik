@@ -8,7 +8,7 @@ struct StripView: View {
     @ObservedObject var dictation: DictationStore
 
     var body: some View {
-        let glow = glowColor(settings: settings, media: media, agents: agents, dictation: dictation)
+        let glow = glowColor(settings: settings, media: media, agents: agents, dictation: dictation, forStrip: true)
         Group {
             if let glow {
                 if settings.lightArea == .bar {
@@ -40,7 +40,7 @@ final class LightStrip {
         window = NotchPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
                             backing: .buffered, defer: false)
         window.level = .statusBar
-        window.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+        window.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenAuxiliary]
         window.isOpaque = false
         window.backgroundColor = .clear
         window.hasShadow = false

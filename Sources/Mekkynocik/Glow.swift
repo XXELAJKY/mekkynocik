@@ -3,7 +3,10 @@ import SwiftUI
 
 /// The colour of the light right now, shared by the notch and the strip at the top of the screen.
 @MainActor
-func glowColor(settings: Settings, media: MediaStore, agents: AgentStore, dictation: DictationStore) -> Color? {
+func glowColor(settings: Settings, media: MediaStore, agents: AgentStore, dictation: DictationStore,
+               forStrip: Bool = false) -> Color? {
+    // Quiet (excluded app or full screen): only the top strip may stay, if it was asked for.
+    if settings.quiet && !(forStrip && settings.stripInFullscreen) { return nil }
     // A red glow always shows that the microphone is on.
     if dictation.phase == .recording { return .red }
     // The light chosen by hand wins over the automatic colours.

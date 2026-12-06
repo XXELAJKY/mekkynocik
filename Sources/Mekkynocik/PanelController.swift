@@ -213,6 +213,11 @@ final class PanelController {
         }
         let now = Date()
         if !state.expanded {
+            // An excluded app or a full-screen app is in front: do not open under the pointer.
+            if settings.quiet {
+                enteredAt = nil
+                return
+            }
             if inside {
                 if let since = enteredAt, now.timeIntervalSince(since) > 0.15 { expand() }
                 if enteredAt == nil { enteredAt = now }

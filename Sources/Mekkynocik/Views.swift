@@ -345,6 +345,7 @@ struct SettingsView: View {
                     appearance
                     LightCard(settings: settings, media: media, agents: agents, dictation: dictation)
                     features
+                    QuietCard(settings: settings)
                     if settings.weatherOn { WeatherCard(settings: settings, store: weather) }
                     if settings.calendarOn { CalendarCard(settings: settings) }
                     LoginCard()

@@ -6,6 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem?
     private var media: MediaStore?
     private var settings: Settings?
+    private var focus: FocusWatcher?
     private let lightMenu = NSMenu()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -19,6 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let weather = WeatherStore(settings: settings)
         let calendar = CalendarStore(settings: settings)
         installEditMenu()
+        focus = FocusWatcher(settings: settings)
         controller = PanelController(settings: settings, clipboard: clipboard, screenshots: screenshots, media: media,
                                      agents: AgentStore(settings: settings),
                                      dictation: DictationStore(settings: settings),

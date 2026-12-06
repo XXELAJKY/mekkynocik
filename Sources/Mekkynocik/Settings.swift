@@ -53,6 +53,13 @@ struct CalendarSource: Codable, Identifiable, Equatable {
     var url: String
 }
 
+/// An app that keeps the panel and the glow quiet while it is in front.
+struct ExcludedApp: Codable, Identifiable, Equatable {
+    var bundleID: String
+    var name: String
+    var id: String { bundleID }
+}
+
 @MainActor
 final class Settings: ObservableObject {
     private let defaults = UserDefaults.standard
@@ -100,10 +107,20 @@ final class Settings: ObservableObject {
         didSet { defaults.set(try? JSONEncoder().encode(calendars), forKey: "calendarSources") }
     }
 
+    @Published var excludedApps: [ExcludedApp] {
+        didSet { defaults.set(try? JSONEncoder().encode(excludedApps), forKey: "excludedApps") }
+    }
+    /// Stay quiet while an app covers the whole screen.
+    @Published var hideInFullscreen: Bool { didSet { defaults.set(hideInFullscreen, forKey: "hideInFullscreen") } }
+    /// While quiet, still show the light along the top of the screen.
+    @Published var stripInFullscreen: Bool { didSet { defaults.set(stripInFullscreen, forKey: "stripInFullscreen") } }
+    /// Set by the focus watcher, never saved.
+    @Published var quiet = false
+
     @Published var notchInfo: NotchInfo { didSet { defaults.set(notchInfo.rawValue, forKey: "notchInfo") } }
 
     init() {
-        defaults.register(defaults: ["theme": Theme.light.rawValue, "opacity": 40.0, "simulatedNotch": true, "barHidden": false,
+        defaults.register(defaults: ["theme": Theme.light.rawValue, "opacity": 40.0, "simulatedNotch": true, "barHidden": false, "hideInFullscreen": false, "stripInFullscreen": false,
                                      "screenshotsOn": true, "clipboardOn": true,
                                      "musicOn": true, "glowOn": true, "agentsOn": true, "dictationOn": true, "titleOn": true,
                                      "lightOn": false, "lightHue": 0.6,
@@ -114,6 +131,10 @@ final class Settings: ObservableObject {
         opacity = min(100, max(10, defaults.double(forKey: "opacity")))
         simulatedNotch = defaults.bool(forKey: "simulatedNotch")
         barHidden = defaults.bool(forKey: "barHidden")
+        hideInFullscreen = defaults.bool(forKey: "hideInFullscreen")
+        stripInFullscreen = defaults.bool(forKey: "stripInFullscreen")
+        excludedApps = (defaults.data(forKey: "excludedApps")
+            .flatMap { try? JSONDecoder().decode([ExcludedApp].self, from: $0) }) ?? []
         screenshotsOn = defaults.bool(forKey: "screenshotsOn")
         clipboardOn = defaults.bool(forKey: "clipboardOn")
         musicOn = defaults.bool(forKey: "musicOn")
