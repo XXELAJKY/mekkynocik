@@ -201,11 +201,32 @@ struct BarView: View {
         .font(.system(size: 12, weight: .medium))
     }
 
+    /// Only the music glow pulses; agents, the microphone and the light chosen by hand stay steady.
+    private var pulsing: Bool {
+        guard settings.pulseOn, settings.pulseStrength > 0, settings.glowOn, !settings.lightOn,
+              dictation.phase != .recording, agents.summary == .idle,
+              !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
+              let item = media.current else { return false }
+        return item.playing
+    }
+
+    @ViewBuilder private func layers<S: Shape>(_ shape: S, _ glow: Color, level: Double) -> some View {
+        // Small changes only: the window leaves a limited margin for the glow.
+        shape.stroke(glow, lineWidth: 6 + 3 * level).blur(radius: 6 + 3 * level).opacity(0.7 + 0.3 * level)
+        shape.stroke(glow, lineWidth: 4)
+    }
+
     private func decorated<S: Shape>(_ shape: S, fill: AnyShapeStyle) -> some View {
         ZStack {
             if let glow {
-                shape.stroke(glow, lineWidth: 6).blur(radius: 6)
-                shape.stroke(glow, lineWidth: 4)
+                if pulsing {
+                    TimelineView(.animation(minimumInterval: 1.0 / 30)) { context in
+                        let level = PulseCurve.level(at: context.date.timeIntervalSinceReferenceDate) * settings.pulseStrength
+                        layers(shape, glow, level: level)
+                    }
+                } else {
+                    layers(shape, glow, level: 0)
+                }
             }
             shape.fill(fill)
         }

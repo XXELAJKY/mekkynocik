@@ -73,6 +73,11 @@ final class Settings: ObservableObject {
     /// Hue 0...1 of the manual light; a negative value means warm white.
     @Published var lightHue: Double { didSet { defaults.set(lightHue, forKey: "lightHue") } }
 
+    /// Gentle irregular pulse of the glow around the notch while something plays.
+    @Published var pulseOn: Bool { didSet { defaults.set(pulseOn, forKey: "pulseOn") } }
+    /// 0...1
+    @Published var pulseStrength: Double { didSet { defaults.set(pulseStrength, forKey: "pulseStrength") } }
+
     @Published var lightArea: LightArea { didSet { defaults.set(lightArea.rawValue, forKey: "lightArea") } }
 
     @Published var notchInfo: NotchInfo { didSet { defaults.set(notchInfo.rawValue, forKey: "notchInfo") } }
@@ -81,7 +86,8 @@ final class Settings: ObservableObject {
         defaults.register(defaults: ["theme": Theme.light.rawValue, "opacity": 40.0, "simulatedNotch": true,
                                      "screenshotsOn": true, "clipboardOn": true,
                                      "musicOn": true, "glowOn": true, "agentsOn": true, "dictationOn": true, "titleOn": true,
-                                     "lightOn": false, "lightHue": 0.6])
+                                     "lightOn": false, "lightHue": 0.6,
+                                     "pulseOn": true, "pulseStrength": 0.5])
         theme = Theme(rawValue: defaults.string(forKey: "theme") ?? "") ?? .light
         opacity = min(100, max(10, defaults.double(forKey: "opacity")))
         simulatedNotch = defaults.bool(forKey: "simulatedNotch")
@@ -93,6 +99,8 @@ final class Settings: ObservableObject {
         dictationOn = defaults.bool(forKey: "dictationOn")
         lightOn = defaults.bool(forKey: "lightOn")
         lightHue = min(1, defaults.double(forKey: "lightHue"))
+        pulseOn = defaults.bool(forKey: "pulseOn")
+        pulseStrength = min(1, max(0, defaults.double(forKey: "pulseStrength")))
         lightArea = LightArea(rawValue: defaults.string(forKey: "lightArea") ?? "") ?? .edge
         // Older versions had only an on/off switch; keep "off" if it was chosen.
         notchInfo = NotchInfo(rawValue: defaults.string(forKey: "notchInfo") ?? "")

@@ -56,6 +56,21 @@ struct LightCard: View {
                 .fixedSize()
             }
             CardRow(divider: true) {
+                Text("Pulz pri hraní")
+                Spacer()
+                Toggle("Pulz pri hraní", isOn: $settings.pulseOn)
+                    .toggleStyle(.switch)
+                    .controlSize(.mini)
+                    .labelsHidden()
+            }
+            if settings.pulseOn {
+                CardRow(divider: true) {
+                    Text("Sila pulzu")
+                    Slider(value: $settings.pulseStrength, in: 0.1...1)
+                        .accessibilityLabel("Sila pulzu")
+                }
+            }
+            CardRow(divider: true) {
                 Text("Odtieň")
                 VStack(spacing: 2) {
                     Capsule()

@@ -33,6 +33,7 @@ rozhranie macOS, takže ho budúca aktualizácia systému môže znefunkčniť.
 - úzky panel (330 bodov), výška podľa záložky; naspodku každej záložky sa dá appka ukončiť
 - automatické farby podľa hudby a stavu agentov
 - ručné osvetlenie s deviatimi farbami a vlastným odtieňom, zapína sa v nastaveniach alebo z ikonky v hornej lište
+- pri hraní žiara okolo notchu jemne a nepravidelne pulzuje (nesleduje skutočný zvuk, dá sa vypnúť a nastaviť jej sila); horný pás je pevný
 - kde svieti: len notch, horný okraj obrazovky alebo celá horná lišta
 - voliteľné spustenie po prihlásení do Macu
 
