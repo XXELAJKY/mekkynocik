@@ -40,7 +40,7 @@ final class PanelController {
 
     /// Area that opens the panel; the collapsed window is larger to leave room for the glow.
     private var barRect = NSRect.zero
-    private static let glowMargin: CGFloat = 20
+    private static let glowMargin: CGFloat = 40
     /// Space between the notch and the opened canvas.
     static let notchGap: CGFloat = 10
     /// Where the panel was before it shrank, so that it does not close under a resting pointer.

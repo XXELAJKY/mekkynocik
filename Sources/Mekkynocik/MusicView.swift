@@ -211,8 +211,8 @@ struct BarView: View {
     }
 
     @ViewBuilder private func layers<S: Shape>(_ shape: S, _ glow: Color, level: Double) -> some View {
-        // Small changes only: the window leaves a limited margin for the glow.
-        shape.stroke(glow, lineWidth: 5 + 7 * level).blur(radius: 5 + 7 * level).opacity(0.35 + 0.65 * level)
+        // The window leaves a margin of 40 points around the bar for the glow.
+        shape.stroke(glow, lineWidth: 6 + 22 * level).blur(radius: 6 + 18 * level).opacity(0.3 + 0.7 * level)
         shape.stroke(glow, lineWidth: 4)
     }
 
